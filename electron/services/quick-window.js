@@ -17,7 +17,7 @@ function createQuickWindow() {
   if (quickWindow) return quickWindow;
   quickWindow = new BrowserWindow({
     width: 640,
-    height: 480,
+    height: 560,
     show: false,
     frame: false,
     resizable: false,
@@ -45,6 +45,11 @@ function createQuickWindow() {
       quickWindow.hide();
     }
   });
+  // Launcher behavior: focus loss dismisses the surface (click elsewhere =
+  // done). Hide() already triggers blur; the guard prevents recursion.
+  quickWindow.on('blur', () => {
+    if (quickWindow && quickWindow.isVisible()) quickWindow.hide();
+  });
   return quickWindow;
 }
 
@@ -57,6 +62,9 @@ function showQuickWindow() {
   } else {
     win.focus();
   }
+  // Focus the page itself — window focus alone leaves DOM focus wherever it
+  // was (or nowhere), which left Esc/arrows/search dead on re-shows.
+  if (!win.webContents.isLoading()) win.webContents.focus();
 }
 
 function hideQuickWindow() {

@@ -49,9 +49,14 @@ async function boot() {
   items = stored.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
   els.input.addEventListener('input', render);
-  els.input.addEventListener('keydown', onKey);
-  render();
+  // Keys are handled at document level so Esc/arrows work even when the DOM
+  // focus is not on the input (a freshly shown window may land on <body>).
+  document.addEventListener('keydown', onKey);
+  // Every OS-window focus (each show of the launcher) must restore DOM focus
+  // to the input — win.focus() alone only focuses the window, not the page.
+  window.addEventListener('focus', () => { els.input.focus(); });
   els.input.focus();
+  render();
 }
 
 function getLanguageSafe() {
@@ -101,8 +106,8 @@ function render() {
   const q = parseQuery(els.input.value);
   const idToName = new Map(); // collections not needed in quick surface
   filtered = q.empty
-    ? items.slice(0, 8)
-    : items.filter((it) => matchClipboardItem(it, q, idToName, detectContentType)).slice(0, 8);
+    ? items.slice(0, 50)
+    : items.filter((it) => matchClipboardItem(it, q, idToName, detectContentType)).slice(0, 50);
   selected = 0;
   els.results.innerHTML = '';
   if (!filtered.length) {

@@ -11,39 +11,61 @@
 .quick-search {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 12px 14px;
   background: var(--surface-2, #151823);
   border: 1px solid var(--border-soft, #262b3b);
   border-radius: var(--radius-md, 10px);
+  transition: border-color var(--dur, 0.15s) var(--ease, ease),
+    box-shadow var(--dur, 0.15s) var(--ease, ease);
 }
+.quick-search:focus-within {
+  border-color: var(--accent, #8b7cf8);
+  box-shadow: var(--focus-ring, 0 0 0 3px rgb(139 124 248 / 0.25));
+}
+.quick-search .search-icon {
+  color: var(--text-3, #8a8f9e);
+  display: grid;
+  place-items: center;
+  transition: color var(--dur, 0.15s) var(--ease, ease);
+}
+.quick-search:focus-within .search-icon { color: var(--accent, #8b7cf8); }
 .quick-search input {
   flex: 1;
+  min-width: 0;
   background: none;
   border: none;
   outline: none;
   color: var(--text, #e8eaf2);
-  font-size: 14px;
+  font: inherit;
+  font-size: 15.5px;
+  caret-color: var(--accent, #8b7cf8);
 }
+.quick-search input::placeholder { color: var(--text-3, #8a8f9e); }
 .quick-results {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .quick-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   border-radius: var(--radius-sm, 8px);
   border: 1px solid transparent;
+  border-inline-start: 2px solid transparent;
   cursor: pointer;
+  transition: background var(--dur-fast, 0.1s) var(--ease, ease),
+    border-color var(--dur-fast, 0.1s) var(--ease, ease);
 }
+.quick-row:hover { background: var(--surface-2, #151823); }
 .quick-row.active {
   background: var(--surface-2, #151823);
   border-color: color-mix(in srgb, var(--accent, #8b7cf8) 55%, transparent);
+  border-inline-start-color: var(--accent, #8b7cf8);
 }
 .quick-preview {
   flex: 1;
