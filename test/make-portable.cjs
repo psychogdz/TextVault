@@ -79,8 +79,11 @@ function build() {
   fs.writeFileSync(path.join(APP_RESOURCES, 'package.json'), JSON.stringify(slim, null, 2));
   fs.copyFileSync(path.join(ROOT, 'README.md'), path.join(APP_RESOURCES, 'README.md'));
 
-  // 3. production dependencies
-  collect('docx');
+  // 3. production dependencies — every runtime dep in package.json (docx,
+  //    electron-updater, …) plus their transitive trees. Hardcoding one name
+  //    here shipped a portable build that crashed at startup when a new
+  //    runtime dependency was added (v2.2.0 regression).
+  for (const dep of Object.keys(manifest.dependencies || {})) collect(dep);
 
   // 4. branded exe name
   fs.renameSync(path.join(APP, 'electron.exe'), path.join(APP, 'TextVault.exe'));

@@ -5,11 +5,27 @@
 // in the background once an update is found and are installed on quit, so
 // the user only ever sees a status line in Settings.
 //
+// electron-updater is required lazily: if the dependency is ever missing from
+// a packaged build, updates are disabled — the app itself must NEVER fail to
+// start because of the updater.
+//
 // Dev/unpackaged runs (app.isPackaged === false) never touch the network —
 // checkForUpdates resolves { status: 'dev' } instead of throwing.
 
-const { autoUpdater } = require('electron-updater');
 const { app } = require('electron');
+
+let cachedAutoUpdater;
+let updaterAvailable = true;
+
+function getAutoUpdater() {
+  if (cachedAutoUpdater) return cachedAutoUpdater;
+  try {
+    ({ autoUpdater: cachedAutoUpdater } = require('electron-updater'));
+  } catch {
+    updaterAvailable = false; // dep not bundled: keep the app running
+  }
+  return cachedAutoUpdater;
+}
 
 const hooks = { onStatus: null };
 
@@ -21,6 +37,8 @@ function emitStatus(status, detail = null) {
 function initUpdater({ onStatus } = {}) {
   if (typeof onStatus === 'function') hooks.onStatus = onStatus;
   if (!app.isPackaged) return; // no updater in dev/test runs
+  const autoUpdater = getAutoUpdater();
+  if (!autoUpdater) return; // dependency missing: updates stay disabled
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-available', () => emitStatus('available'));
@@ -37,6 +55,11 @@ function initUpdater({ onStatus } = {}) {
  */
 async function checkForUpdates() {
   if (!app.isPackaged) return { ok: true, status: 'dev' };
+  const autoUpdater = getAutoUpdater();
+  if (!autoUpdater) {
+    emitStatus('error', 'electron-updater is not bundled in this build');
+    return { ok: false, status: 'error', detail: 'electron-updater is not bundled in this build' };
+  }
   try {
     const result = await autoUpdater.checkForUpdates();
     const next = result && result.update && result.update.version ? result.update.version : null;
