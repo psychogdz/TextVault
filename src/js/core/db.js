@@ -118,10 +118,13 @@ async function ensureSchemaVersion(db) {
 
 function reqToPromise(request, transaction) {
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
+    let result;
+    request.onsuccess = () => { result = request.result; };
     request.onerror = () => reject(request.error);
-    // keep transaction alive via success handler; completion handled by caller
-    void transaction;
+    // Resolve only once the transaction has committed, so writes are durable
+    // before callers see success (request success alone is not a commit).
+    transaction.oncomplete = () => resolve(result);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
