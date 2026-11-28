@@ -381,11 +381,20 @@ test('retention keeps pinned/favorite and the newest cap', () => {
   assert.ok(keep.includes('i0') && keep.includes('i1'));
   assert.deepEqual(remove.sort(), ['i2', 'i3', 'i4', 'i5', 'i6']);
 });
+test('retention cap 0 is unlimited: nothing is removed', () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ id: `i${i}`, updatedAt: i }));
+  const { keep, remove } = applyRetention(items, 0);
+  assert.equal(keep.length, 10);
+  assert.deepEqual(remove, []);
+  // pinned/favorite irrelevant when nothing is removed, but still included
+  const pinned = [{ id: 'p', updatedAt: 1, isPinned: true }];
+  assert.deepEqual(applyRetention(pinned, 0), { keep: ['p'], remove: [] });
+});
 test('retention degenerates safely for tiny caps and small sets', () => {
   assert.deepEqual(applyRetention([{ id: 'a', updatedAt: 1 }], 10).remove, []);
-  const { keep, remove } = applyRetention([{ id: 'a', updatedAt: 1 }], 0); // cap 0 → keep nothing
-  assert.deepEqual(keep, []);
-  assert.deepEqual(remove, ['a']);
+  const { keep, remove } = applyRetention([{ id: 'a', updatedAt: 1 }], 1); // cap 1 → keep newest
+  assert.deepEqual(keep, ['a']);
+  assert.deepEqual(remove, []);
 });
 test('clipboard record builder produces a valid, validated record', () => {
   const item = buildClipboardItem({

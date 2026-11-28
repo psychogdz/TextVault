@@ -86,9 +86,9 @@ export async function applyCapture(item) {
     lastPersistMs = performance.now() - t0;
     ack(item.id);
 
-    // Retention: newest maxItems win and time-based sweep runs here;
-    // pinned/favorite are protected in both policies.
-    const maxItems = cbSettings.maxItems ?? 1000;
+    // Retention: newest maxItems win (0 = unlimited) and time-based sweep
+    // runs here; pinned/favorite are protected in both policies.
+    const maxItems = cbSettings.maxItems ?? 0;
     const remove = new Set(applyRetention([...items.values()], maxItems).remove);
     for (const id of applyTimeRetention([...items.values()], cbSettings.retentionDays ?? 0, now)) {
       remove.add(id);

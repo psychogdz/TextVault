@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   clipboard: Object.freeze({
     monitorEnabled: true,   // master switch for clipboard monitoring
     duplicatePolicy: 'top', // 'top' = move existing to top, 'new' = keep duplicates
-    maxItems: 1000,         // retention cap; pinned/favorite items are protected
+    maxItems: 0,            // count cap; 0 = unlimited (keep every capture)
     retentionDays: 0,       // time-based retention; 0 = keep forever
     autoClearSensitive: false, // true = sensitive captures are NOT persisted
     quickShortcut: 'Control+Shift+V', // global shortcut for the quick window
@@ -216,7 +216,8 @@ export function sanitizeSettings(raw) {
   if (typeof cb.monitorEnabled === 'boolean') out.clipboard.monitorEnabled = cb.monitorEnabled;
   if (DUPLICATE_POLICIES.includes(cb.duplicatePolicy)) out.clipboard.duplicatePolicy = cb.duplicatePolicy;
   if (Number.isFinite(cb.maxItems)) {
-    out.clipboard.maxItems = Math.min(50000, Math.max(10, Math.round(Number(cb.maxItems))));
+    // 0 = unlimited; otherwise clamp 10..50000
+    out.clipboard.maxItems = Math.min(50000, Math.max(0, Math.round(Number(cb.maxItems))));
   }
   if (typeof cb.autoClearSensitive === 'boolean') out.clipboard.autoClearSensitive = cb.autoClearSensitive;
   if (Number.isFinite(cb.retentionDays)) {

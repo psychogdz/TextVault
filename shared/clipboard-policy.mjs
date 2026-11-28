@@ -33,14 +33,17 @@ export function duplicateAction(items, content, policy = 'top') {
 /**
  * Retention: keep the newest `maxItems` items, protecting pinned and
  * favorite items from ordinary cleanup (PRODUCT_SPEC §18).
- * Bounds are enforced at the settings layer (sanitizeSettings clamps
- * maxItems to 10..50000); this function honors any non-negative cap.
+ * `maxItems` 0 means unlimited: every capture is kept until the user
+ * deletes it (mirrors `retentionDays: 0` = keep forever). Bounds are
+ * enforced at the settings layer (sanitizeSettings clamps maxItems to
+ * 0..50000); this function honors any non-negative cap.
  * @param {Array<{id:string, isPinned?:boolean, isFavorite?:boolean, updatedAt:number}>} items
  * @param {number} maxItems
  * @returns {{ keep: string[], remove: string[] }}
  */
 export function applyRetention(items, maxItems) {
   const cap = Number.isFinite(maxItems) && maxItems >= 0 ? Math.floor(maxItems) : 1000;
+  if (cap === 0) return { keep: items.map((it) => it.id), remove: [] };
   const protectedIds = new Set(
     items.filter((it) => it.isPinned || it.isFavorite).map((it) => it.id),
   );
