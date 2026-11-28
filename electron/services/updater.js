@@ -14,15 +14,14 @@
 
 const { app } = require('electron');
 
-let cachedAutoUpdater;
-let updaterAvailable = true;
+let cachedAutoUpdater; // undefined = not tried yet, null = unavailable
 
 function getAutoUpdater() {
-  if (cachedAutoUpdater) return cachedAutoUpdater;
+  if (cachedAutoUpdater !== undefined) return cachedAutoUpdater;
   try {
     ({ autoUpdater: cachedAutoUpdater } = require('electron-updater'));
   } catch {
-    updaterAvailable = false; // dep not bundled: keep the app running
+    cachedAutoUpdater = null; // dep not bundled: keep the app running
   }
   return cachedAutoUpdater;
 }
