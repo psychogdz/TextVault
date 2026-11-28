@@ -1,14 +1,15 @@
 {
   "name": "textvault",
   "productName": "TextVault",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A modern, polished text manager for saving, organizing, searching and exporting snippets, notes and documents — with first-class Persian/English bidirectional text support.",
   "main": "electron/main.js",
   "author": "TextVault",
   "license": "MIT",
   "scripts": {
+    "lint": "eslint electron/ shared/ src/ test/",
     "start": "electron .",
-    "test": "node test/syntax.cjs && node test/unit.mjs && node test/ipc-tests.mjs",
+    "test": "npm run lint && node test/syntax.cjs && node test/unit.mjs && node test/ipc-tests.mjs",
     "test:e2e": "electron test/e2e.js",
     "package": "node test/make-portable.cjs all",
     "release": "node test/make-portable.cjs all && node test/make-release.cjs all"
@@ -16,10 +17,24 @@
   "build": {
     "appId": "com.textvault.app",
     "productName": "TextVault",
-    "directories": { "output": "dist" },
-    "files": ["electron/**/*", "src/**/*", "shared/**/*", "package.json"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "shared/**/*",
+      "package.json"
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "psychogdz",
+      "repo": "TextVault"
+    },
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "icon": "src/assets/icons/textvault.ico"
     },
     "nsis": {
@@ -29,9 +44,11 @@
   },
   "devDependencies": {
     "electron": "^44.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "eslint": "^9.39.5"
   },
   "dependencies": {
-    "docx": "^9.0.2"
+    "docx": "^9.0.2",
+    "electron-updater": "^6.8.11"
   }
 }

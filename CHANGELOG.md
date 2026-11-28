@@ -1,0 +1,92 @@
+# Changelog
+
+All notable changes to TextVault are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/) and the project adheres to
+[Semantic Versioning](https://semver.org/).
+
+## [2.2.0] — 2026-11-28
+
+### Added
+
+- **Auto-update** (electron-updater, GitHub Releases feed): Settings → About
+  gets a "Check for updates" control with live status; updates download in the
+  background and install on quit. Dev/unpackaged runs never touch the network.
+- **GitHub Actions CI** (`.github/workflows/ci.yml`): lint + full test suite
+  (syntax, unit, IPC) on every push and pull request.
+- **ESLint 9** with a flat config tuned per environment (electron / renderer /
+  shared / tests); `npm run lint` runs before every `npm test`. Linting the
+  codebase caught and fixed two real latent bugs (see Fixed).
+- **MIT LICENSE file** (package.json already declared MIT; the file was missing).
+- **CHANGELOG.md + CONTRIBUTING.md**.
+- Clipboard history retention can now be set to **Unlimited** (0) in Settings —
+  every capture is kept until you delete it. The default for new installs is
+  Unlimited.
+
+### Changed
+
+- **Sidebar grouping:** navigation is organized into *Library* (All Texts,
+  Favorites, Recently Used, Collections, Snippets) and *Quick Access*
+  (Clipboard, Trash) — All Texts is now the first item, so the clipboard view
+  can no longer be opened by accident.
+- **Quick Clipboard launcher (Ctrl+Shift+V) overhaul:**
+  - Fixed keyboard input after re-shows: window focus alone no longer left the
+    page without a focused element (Esc/arrows/search were dead; only mouse
+    worked). DOM focus is restored on every show, and keys are handled at
+    document level.
+  - Esc closes, ↑/↓ navigate with wrap-around, Enter copies the selection;
+    the list shows up to 50 items with scrolling (was 8), and the window is
+    taller (640×560).
+  - Losing focus now dismisses the launcher (standard launcher behavior).
+  - Search restyled to match the main app's searchbox (focus ring, accent
+    icon, placeholder color).
+- Retention clamp widened from 10..50000 to 0..50000 (0 = unlimited).
+
+### Fixed
+
+- **Wrong message in the "Empty Trash" confirmation** — a duplicate i18n key
+  (`trash.empty.body` defined twice) silently overwrote the permanent-delete
+  warning with the recoverable-trash text; the destructive confirmation now
+  uses its own key (`trash.empty.purge`).
+- **`toastError` ReferenceError** — the clipboard and snippets views called
+  `toastError` without importing it, so the "open URL failed" path would
+  crash if it ever ran.
+- **IndexedDB durability** — write operations resolved on request success
+  instead of transaction commit, so a failed commit (e.g. quota) was reported
+  as success; aborted transactions without a request error could leave
+  promises pending forever. Writes now resolve on `complete` and reject on
+  `abort`.
+
+## [2.1.0] — 2026-09-05
+
+### Changed
+
+- Editor RTL/LTR: the direction control changes the actual text direction
+  (previously per-paragraph auto-detection overrode the explicit choice).
+  Mixed Persian/English content stays correct; stored text is never modified.
+- Five distinct UI modes in Settings → Appearance → UI Style: Classic, Compact,
+  Glass, Focus and Power User — applied live and persisted.
+- All 16 text tools audited and locked to their labels with an executable
+  contract table and real menu-path E2E coverage.
+- Theme and UI mode re-applied after settings load so both survive restart.
+- Responsive polish: quick-capture placeholder wraps; card previews clamp to
+  whole lines.
+
+## [2.0.0] — 2026-09-04
+
+### Fixed
+
+- Double-clicking the tray icon restores and focuses the window.
+- Sort control always shows the active sort after restart.
+- Navigating to All Texts / Favorites / Recently Used (or a tag) no longer
+  keeps a stale search filter from the previous context.
+- Clicking the tag you are already in keeps that tag's filtered view.
+
+## [1.0.0] — 2026-09-05
+
+### Added
+
+- Initial release: clipboard history with duplicate policies, sensitive
+  content masking, private mode; texts with tags, colors, favorites, trash and
+  undo; collections and snippets; TXT/DOCX/PDF export; JSON backup/merge;
+  Quick Clipboard launcher; system tray; Persian/English UI with structural
+  bidirectional text handling.

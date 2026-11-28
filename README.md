@@ -8,14 +8,22 @@ Stop scattering `text.txt` files over your desktop: open TextVault, paste, save.
 
 ---
 
-## Download — v2.1.0
+## Download — v2.2.0
 
-Get it from [GitHub Releases](https://github.com/psychogdz/TextVault/releases/tag/v2.1.0):
+Get it from [GitHub Releases](https://github.com/psychogdz/TextVault/releases/tag/v2.2.0):
 
 | Package | File |
 |---|---|
-| **Installer** | `TextVault-2.1.0-Setup.exe` — per-user install (no administrator required), Start Menu shortcut, clean uninstall |
-| **Portable** | `TextVault-2.1.0-Portable.zip` — extract anywhere and double-click `TextVault.exe` |
+| **Installer** | `TextVault-2.2.0-Setup.exe` — per-user install (no administrator required), Start Menu shortcut, clean uninstall |
+| **Portable** | `TextVault-2.2.0-Portable.zip` — extract anywhere and double-click `TextVault.exe` |
+
+**What's new in v2.2.0:**
+
+- **Auto-update** — the app checks GitHub Releases and updates itself in the background (installed build only; Settings → About → Check for updates).
+- **Unlimited clipboard history** — retention can be set to Unlimited (new default); delete items yourself whenever you want.
+- **Organized sidebar** — Library (All Texts first) and Quick Access (Clipboard, Trash) groups.
+- **Quick Clipboard (Ctrl+Shift+V) overhaul** — Esc/↑/↓/Enter now work after every launch, 50-item scrollable list, focus-ring search, closes on outside click.
+- **CI, linting, LICENSE, CHANGELOG** — GitHub Actions runs the full suite on every change; ESLint is part of `npm test`; two latent bugs found by linting are fixed (see [CHANGELOG](CHANGELOG.md)).
 
 **What's new in v2.1.0** — editor and interface refinements, each with regression coverage:
 
