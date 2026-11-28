@@ -157,6 +157,7 @@
   white-space: nowrap;
 }
 [data-ui-mode="focus"] .nav-item .nav-count { display: none; }
+[data-ui-mode="focus"] .nav-group-heading { display: none; }
 [data-ui-mode="focus"] .sidebar-tags { display: none; }
 [data-ui-mode="focus"] .sidebar-footer { border-top: none; padding-top: 0; }
 [data-ui-mode="focus"] .topbar { padding: 10px 18px 6px; }
