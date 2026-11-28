@@ -14,11 +14,12 @@ import {
   reloadSnippetsCache, reloadCollectionsCache,
 } from './snippets.js';
 
-/** Gather the entire library and hand it to the main process for export. */
-export async function exportLibrary() {
+/** Gather the entire library and hand it to the main process for export.
+ *  Clipboard history is opt-out (Settings → Backup → include-clipboard). */
+export async function exportLibrary({ includeClipboard = true } = {}) {
   const payload = {
     entries: [...App.entries.values()],
-    clipboard: clipboardItems(),
+    ...(includeClipboard ? { clipboard: clipboardItems() } : {}),
     snippets: snippetList(),
     collections: collectionList().map((c) => ({ ...c })),
   };
@@ -77,9 +78,13 @@ export async function importBackup(backup, { mode }) {
 
   // ---- clipboard ----
   if (mode === 'replace') {
-    await db.replaceStore('clipboard', revived.clipboard);
-    await reloadClipboardCache();
-    imported += revived.clipboard.length;
+    // A backup without clipboard records (excluded at export, or a v1 file)
+    // must never wipe the live history — only real records replace it.
+    if (revived.clipboard.length) {
+      await db.replaceStore('clipboard', revived.clipboard);
+      await reloadClipboardCache();
+      imported += revived.clipboard.length;
+    }
   } else if (revived.clipboard.length) {
     const existingContents = new Set(clipboardItems().map((c) => c.content));
     const pending = [];

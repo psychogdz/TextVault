@@ -11,6 +11,9 @@ All notable changes to TextVault are documented here. The format follows
 - **Auto-update** (electron-updater, GitHub Releases feed): Settings → About
   gets a "Check for updates" control with live status; updates download in the
   background and install on quit. Dev/unpackaged runs never touch the network.
+- **Backups can exclude clipboard history** — a new toggle in Settings → Backup
+  (default: included). Restoring a backup that contains no clipboard records
+  never wipes the live clipboard history.
 - **GitHub Actions CI** (`.github/workflows/ci.yml`): lint + full test suite
   (syntax, unit, IPC) on every push and pull request.
 - **ESLint 9** with a flat config tuned per environment (electron / renderer /
@@ -18,6 +21,9 @@ All notable changes to TextVault are documented here. The format follows
   codebase caught and fixed two real latent bugs (see Fixed).
 - **MIT LICENSE file** (package.json already declared MIT; the file was missing).
 - **CHANGELOG.md + CONTRIBUTING.md**.
+- **Settings → Keyboard Shortcuts** documents the Quick Clipboard launcher keys
+  (Ctrl+Shift+V, ↑/↓, Enter, Esc); the About card's Persian/English tagline
+  renders with proper bidirectional balance (the ❤️ is direction-isolated).
 - Clipboard history retention can now be set to **Unlimited** (0) in Settings —
   every capture is kept until you delete it. The default for new installs is
   Unlimited.

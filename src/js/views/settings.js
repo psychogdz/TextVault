@@ -30,6 +30,11 @@ const SHORTCUTS = [
   ['sc.qcSave', 'Ctrl + Enter'],
   ['sc.deleteCard', 'Delete'],
   ['sc.esc', 'Esc'],
+  // Quick Clipboard launcher (in-window keys)
+  ['sc.qcOpen', 'Ctrl + Shift + V'],
+  ['sc.qcNavigate', '↑ / ↓'],
+  ['sc.qcCopy', 'Enter'],
+  ['sc.qcClose', 'Esc'],
 ];
 
 let els = null;
@@ -198,6 +203,10 @@ export function initSettings() {
           <button class="btn btn-accent btn-sm" id="set-backup">${icon('upload', 14)} <span data-i18n="set.exportLib">Export Library</span></button>
         </div>
         <div class="setting-row">
+          <div><div class="sr-label" data-i18n="set.backupClip">Include clipboard history</div><div class="sr-desc" data-i18n="set.backupClip.d">Texts, snippets and collections are always exported</div></div>
+          <div class="switch" id="set-backup-clip" role="switch" tabindex="0" aria-checked="true" aria-label="Include clipboard history" data-i18n-aria="set.backupClip"></div>
+        </div>
+        <div class="setting-row">
           <div><div class="sr-label" data-i18n="set.restoreTitle">Restore</div><div class="sr-desc" data-i18n="set.restoreDesc">Import a TextVault backup (merge or replace) — v1 and v2</div></div>
           <button class="btn btn-ghost btn-sm" id="set-import">${icon('download', 14)} <span data-i18n="set.importLib">Import Library</span></button>
         </div>
@@ -215,7 +224,7 @@ export function initSettings() {
         <div class="settings-sub" data-i18n="set.aboutSub">TextVault — a quiet home for every text you copy.</div>
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.version">Version</div>
-          <div class="sr-label" id="set-version">1.0.0</div>
+          <div class="sr-label" id="set-version">2.2.0</div>
         </div>
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.updates.check">Check for updates</div>
@@ -226,7 +235,10 @@ export function initSettings() {
         </div>
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.languages">Persian + English</div>
-          <div class="sr-desc" style="text-align:right"><span data-i18n="set.bidiSupport">Full bidirectional text support</span><br><span data-i18n="set.madeWith">Made with ❤️</span></div>
+          <div class="sr-desc about-lines">
+            <span class="about-line" dir="auto" data-i18n="set.bidiSupport">Full bidirectional text support</span>
+            <span class="about-line" dir="auto"><span data-i18n="set.madeWith">Made with</span> <span class="about-heart" aria-hidden="true">❤️</span></span>
+          </div>
         </div>
       </div>
     </div>`;
@@ -382,7 +394,20 @@ export function initSettings() {
   document.getElementById('set-openpath').addEventListener('click', () => {
     if (App.appInfo?.userData) window.tv.openPath(App.appInfo.userData);
   });
-  document.getElementById('set-backup').addEventListener('click', exportLibrary);
+
+  // Backup clipboard inclusion (per-export choice, not persisted).
+  const backupClipSwitch = document.getElementById('set-backup-clip');
+  const backupClipOn = () => backupClipSwitch.getAttribute('aria-checked') !== 'false';
+  const toggleBackupClip = () => {
+    backupClipSwitch.setAttribute('aria-checked', backupClipOn() ? 'false' : 'true');
+  };
+  backupClipSwitch.addEventListener('click', toggleBackupClip);
+  backupClipSwitch.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBackupClip(); }
+  });
+  document.getElementById('set-backup').addEventListener('click', () => {
+    exportLibrary({ includeClipboard: backupClipOn() });
+  });
   document.getElementById('set-import').addEventListener('click', importLibrary);
 
   // Auto-update (Phase 8): manual check + silent background status events.
@@ -435,9 +460,9 @@ export function applyUiMode() {
 
 /* ---------------- backup / import ---------------- */
 
-async function exportLibrary() {
+async function exportLibrary({ includeClipboard = true } = {}) {
   try {
-    const res = await exportBackup();
+    const res = await exportBackup({ includeClipboard });
     if (!res.ok) {
       if (!res.canceled) toastError(t('settings.backupFailed') + ': ' + (res.error || t('settings.unknownError')));
       return;
