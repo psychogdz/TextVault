@@ -1,12 +1,12 @@
 // Settings: appearance, language, editor defaults, clipboard engine, library, shortcuts, about.
 import { App } from '../state.js';
 import { icon } from '../ui/icons.js';
-import { toast, toastError, confirmDialog, formatNumber } from '../ui/components.js';
+import { toast, toastError, formatNumber } from '../ui/components.js';
 import { applyEditorPrefs } from './editor.js';
 import { setMonitorEnabled, setPrivateMode, getMonitorState } from '../core/clipboard.js';
 import { exportLibrary as exportBackup, importBackup } from '../core/backup.js';
 import { t } from '../../../shared/i18n.mjs';
-import { LANGUAGES, UI_MODES } from '../../../shared/validation.mjs';
+import { UI_MODES } from '../../../shared/validation.mjs';
 
 const ACCENTS = [
   { id: 'violet', color: '#8b7cf8' },
@@ -136,6 +136,7 @@ export function initSettings() {
           <div><div class="sr-label" data-i18n="set.clip.max">History size</div><div class="sr-desc" data-i18n="set.clip.max.d">Pinned and favorite items are never removed</div></div>
           <div class="select-wrap">
             <select id="set-clip-max" data-i18n-aria="set.clip.max" aria-label="History size">
+              <option value="0" data-i18n="set.clip.max.unlimited">Unlimited — keep everything</option>
               <option value="100">100 ${t('items')}</option>
               <option value="500">500 ${t('items')}</option>
               <option value="1000">1,000 ${t('items')}</option>
@@ -215,6 +216,13 @@ export function initSettings() {
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.version">Version</div>
           <div class="sr-label" id="set-version">1.0.0</div>
+        </div>
+        <div class="setting-row">
+          <div class="sr-label" data-i18n="set.updates.check">Check for updates</div>
+          <div class="sr-desc" style="text-align:right">
+            <div id="set-updates-status" aria-live="polite"></div>
+            <button class="btn btn-ghost btn-sm" id="set-check-updates" data-i18n-aria="set.updates.check">${icon('download', 14)} <span data-i18n="set.updates.checkBtn">Check now</span></button>
+          </div>
         </div>
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.languages">Persian + English</div>
@@ -377,6 +385,30 @@ export function initSettings() {
   document.getElementById('set-backup').addEventListener('click', exportLibrary);
   document.getElementById('set-import').addEventListener('click', importLibrary);
 
+  // Auto-update (Phase 8): manual check + silent background status events.
+  const updateStatusEl = document.getElementById('set-updates-status');
+  const updateStatusText = (st) => {
+    if (!st || !st.status) return '';
+    switch (st.status) {
+      case 'checking': return t('set.updates.checking');
+      case 'latest': return t('set.updates.latest');
+      case 'available': return t('set.updates.available', { v: st.detail == null ? '' : st.detail });
+      case 'downloading': return t('set.updates.downloading', { p: st.detail == null ? '' : st.detail });
+      case 'downloaded': return t('set.updates.downloaded');
+      case 'dev': return t('set.updates.dev');
+      case 'error': return t('set.updates.error', { detail: st.detail == null ? '' : st.detail });
+      default: return '';
+    }
+  };
+  const paintUpdateStatus = (st) => { updateStatusEl.textContent = updateStatusText(st); };
+  document.getElementById('set-check-updates').addEventListener('click', async () => {
+    paintUpdateStatus({ status: 'checking' });
+    paintUpdateStatus(await window.tv.checkUpdates());
+  });
+  if (typeof window.tv.onUpdateStatus === 'function') {
+    window.tv.onUpdateStatus(paintUpdateStatus);
+  }
+
   App.on('entries-changed', () => { if (App.view === 'settings') render(); });
 }
 
@@ -487,7 +519,7 @@ export function render() {
   els.clipMonitor.classList.toggle('on', App.settings.clipboard?.monitorEnabled !== false);
   els.clipMonitor.setAttribute('aria-checked', String(App.settings.clipboard?.monitorEnabled !== false));
   els.clipDup.value = App.settings.clipboard?.duplicatePolicy || 'top';
-  els.clipMax.value = String(App.settings.clipboard?.maxItems || 1000);
+  els.clipMax.value = String(App.settings.clipboard?.maxItems ?? 0);
   els.clipRetention.value = String(App.settings.clipboard?.retentionDays ?? 0);
   els.clipSkipSens.classList.toggle('on', !!App.settings.clipboard?.autoClearSensitive);
   els.clipSkipSens.setAttribute('aria-checked', String(!!App.settings.clipboard?.autoClearSensitive));

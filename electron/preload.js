@@ -56,4 +56,8 @@ contextBridge.exposeInMainWorld('tv', {
   quickHide: () => ipcRenderer.invoke('tv:quick-hide'),
   setShortcut: (accel) => ipcRenderer.invoke('tv:set-shortcut', accel),
   setLanguage: (lang) => ipcRenderer.invoke('tv:set-language', lang),
+
+  // Auto-update (Phase 8)
+  checkUpdates: () => ipcRenderer.invoke('tv:check-updates'),
+  onUpdateStatus: (callback) => ipcRenderer.on('tv:update-status', (_ev, st) => callback(st)),
 });

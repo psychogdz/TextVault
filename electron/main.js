@@ -44,10 +44,6 @@ function setMainLanguage(lang) {
   refreshTray(clipboardService.getState());
 }
 
-function currentLanguage() {
-  return i18nMain.getLang();
-}
-
 // Test/verification hook: redirect userData (must run before app is ready).
 if (process.env.TEXTVAULT_USER_DATA) {
   app.setPath('userData', process.env.TEXTVAULT_USER_DATA);
@@ -93,6 +89,15 @@ app.whenReady().then(async () => {
   // Quick Clipboard: register the default global shortcut immediately so it
   // works even before the renderer syncs the user's configured accelerator.
   quickWindow.registerQuickShortcut('Control+Shift+V');
+
+  // Auto-update (Phase 8): status events are pushed to the main window so
+  // the Settings view can show them. Dev/unpackaged runs never check.
+  const updaterService = require('./services/updater');
+  const { sendToMain } = require('./services/window');
+  const { EMITTED: E } = require('./ipc/channels');
+  updaterService.initUpdater({
+    onStatus: (st) => sendToMain(E.UPDATE_STATUS, st),
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
