@@ -76,10 +76,6 @@ function setEnabled(enabled) {
   notifyState();
 }
 
-function sha256Hex(text) {
-  return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
-}
-
 // One in-flight clipboard read at a time — Electron 44 made readText()
 // Promise-based, and overlapping interval ticks must not interleave.
 let readingClipboard = false;

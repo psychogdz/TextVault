@@ -5,7 +5,7 @@
 
 import { App } from './state.js';
 import { setPaused, setMonitorEnabled, setPrivateMode, getMonitorState } from './core/clipboard.js';
-import { t, setLanguage, languageDirection } from '../../shared/i18n.mjs';
+import { t } from '../../shared/i18n.mjs';
 import { icon } from './ui/icons.js';
 import { toast } from './ui/components.js';
 

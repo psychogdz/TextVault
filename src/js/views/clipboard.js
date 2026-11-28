@@ -9,7 +9,7 @@ import {
   deleteClipboardItem, restoreClipboardItem, clearClipboardHistory,
 } from '../core/clipboard.js';
 import { icon, emptyArt } from '../ui/icons.js';
-import { toast, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
+import { toast, toastError, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
 import { escapeHtml } from '../../../shared/snippets.mjs';
 import { detectContentType } from '../../../shared/detect.mjs';
 import { parseQuery, matchClipboardItem } from '../../../shared/query.mjs';

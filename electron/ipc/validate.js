@@ -24,10 +24,6 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-function validString(v, max) {
-  return typeof v === 'string' && v.length <= max;
-}
-
 /** Validate a tv:export payload. Returns { ok, error? } (payload used as-is when ok). */
 function validateExportPayload(payload) {
   if (!isPlainObject(payload)) return { ok: false, error: 'err.invalidExport' };

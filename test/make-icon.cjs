@@ -42,7 +42,6 @@ function encodePng(size) {
   const rows = [];
   const m = Math.round(size * 0.20); // glyph vertical inset
   const docL = Math.round(size * 0.30), docR = Math.round(size * 0.70);
-  const foldW = Math.round(size * 0.14);
   for (let y = 0; y < size; y++) {
     const row = Buffer.alloc(1 + size * 4); // filter byte 0
     for (let x = 0; x < size; x++) {

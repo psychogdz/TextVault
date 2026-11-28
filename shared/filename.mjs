@@ -2,6 +2,7 @@
 
 export function sanitizeFilename(name = '', fallback = 'text', maxLen = 80) {
   let s = String(name)
+    // eslint-disable-next-line no-control-regex -- stripping control chars is the purpose
     .replace(/[\u0000-\u001f\u007f]/g, '') // control chars
     .replace(/[\\/:*?"<>|]/g, '-')         // Windows-forbidden
     .replace(/\s+/g, ' ')

@@ -59,7 +59,7 @@ function titleParagraph(title, rtl) {
   });
 }
 
-export function buildDocx(entries, { combined = false, lang } = {}) {
+export function buildDocx(entries, { lang } = {}) {
   setLanguage(lang || 'en');
   const children = [];
   entries.forEach((entry, i) => {

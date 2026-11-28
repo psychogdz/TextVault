@@ -2,7 +2,7 @@
 import { App } from '../state.js';
 import { VirtualGrid } from '../ui/virtual-grid.js';
 import { icon, emptyArt } from '../ui/icons.js';
-import { toast, toastError, confirmDialog, showDropdown, timeAgo, formatNumber } from '../ui/components.js';
+import { toast, toastError, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
 import { parseQuery, quickFilter, searchEntry } from '../search/search.js';
 import { escapeHtml } from '../../../shared/snippets.mjs';
 import { t, itemsKey } from '../../../shared/i18n.mjs';
@@ -11,7 +11,6 @@ const els = {};
 let grid = null;
 let searchToken = 0;
 let currentRows = []; // entries currently displayed (post filter/sort)
-let searchProgressEl = null;
 
 export function initDashboard() {
   els.view = document.getElementById('view-dashboard');

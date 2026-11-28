@@ -2,7 +2,7 @@
 import { App } from '../state.js';
 import { icon, emptyArt } from '../ui/icons.js';
 import { toast, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
-import { t, itemsKey } from '../../../shared/i18n.mjs';
+import { t } from '../../../shared/i18n.mjs';
 
 const els = {};
 
@@ -17,7 +17,7 @@ export function initTrash() {
     if (!n) return;
     const ok = await confirmDialog({
       title: t('trash.empty.title'),
-      message: t('trash.empty.body', { n, items: t('texts') }),
+      message: t('trash.empty.purge', { n, items: t('texts') }),
       confirmText: t('trash.deleteForever'),
       danger: true,
     });

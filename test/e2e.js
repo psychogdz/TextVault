@@ -5,7 +5,6 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const fsp = require('node:fs/promises');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 
@@ -1125,7 +1124,7 @@ async function main() {
   await js(`window.__TV_TEST__.App.moveToTrash('${pinRes}')`);
 
   // text tools: uppercase via the shared tool module applied in the editor
-  const toolRes = await js(`(async () => {
+  await js(`(async () => {
     const { App } = window.__TV_TEST__;
     const e = await App.createNew({ title: 'tools e2e', content: 'hello world' });
     App.openEditor(e.id);
@@ -1620,7 +1619,7 @@ async function main() {
 
   /* ---------- Phase 8: backup v2 round-trip (all stores) ---------- */
   // Seed distinct data in every store, export v2, mutate, replace-restore.
-  const b8 = await js(`(async () => {
+  await js(`(async () => {
     const S = window.__TV_TEST__.snippets;
     const C = window.__TV_TEST__.collections;
     const s = await S.create({ title: 'BK Snippet', content: 'bk snippet content', tags: [] });

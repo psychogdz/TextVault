@@ -2,7 +2,7 @@
 // Wires views, sidebar, theme, shortcuts, menus, export flow and the
 // quit-time save handshake into the shared App state.
 import { App } from './state.js';
-import { hydrateIcons, icon } from './ui/icons.js';
+import { hydrateIcons } from './ui/icons.js';
 import { toast, toastError, showDropdown, confirmDialog, formatNumber } from './ui/components.js';
 import { initDashboard, refresh as refreshDashboard, showSkeletons, clearSkeletons, focusSearch, clearSearchIfPresent, setSelectionMode as dashboardSetSelectionMode, selectAll as dashboardSelectAll } from './views/dashboard.js';
 import { initEditor, openEditor as openEditorView, closeEditor, saveNow, openFindbar, openReplacebar, handleEscape, isActive as editorActive } from './views/editor.js';
@@ -17,7 +17,7 @@ import {
 } from './core/snippets.js';
 import { exportLibrary as exportBackup, importBackup } from './core/backup.js';
 import {
-  initClipboard, applyCapture, setMonitorState, setMonitorEnabled, clipboardCount,
+  initClipboard, applyCapture, setMonitorState, clipboardCount,
   clipboardItems, getMonitorState, clearClipboardHistory,
   seedPerfItems, searchPerf, getLastPersistMs,
 } from './core/clipboard.js';

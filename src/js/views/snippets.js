@@ -10,7 +10,7 @@ import {
   renameCollection, deleteCollection, setItemCollections,
 } from '../core/snippets.js';
 import { icon, emptyArt } from '../ui/icons.js';
-import { toast, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
+import { toast, toastError, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
 import { detectContentType } from '../../../shared/detect.mjs';
 import { parseQuery, matchSnippet } from '../../../shared/query.mjs';
 import { t } from '../../../shared/i18n.mjs';
