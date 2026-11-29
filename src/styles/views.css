@@ -612,6 +612,18 @@
 .clip-files { color: var(--text-2); unicode-bidi: plaintext; }
 .clip-row.trash-row { opacity: 0.75; border: 1px dashed var(--border-soft); border-radius: var(--radius-md); }
 
+/* Trash section tabs (texts / clipboard) */
+.trash-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.trash-tabs { display: flex; gap: 4px; }
+.trash-tab {
+  border: none; background: transparent; cursor: pointer;
+  padding: 7px 14px; border-radius: var(--radius-md);
+  color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.trash-tab:hover { background: var(--surface-2); color: var(--text); }
+.trash-tab.active { background: var(--accent-soft); color: var(--accent); }
+
 /* About card tagline: one line, per-language auto direction. */
 .about-lines { text-align: end; }
 .about-sep { color: var(--text-3); margin: 0 5px; }

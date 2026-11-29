@@ -7,7 +7,6 @@ import {
   clipboardItems, clipboardCount, getMonitorState, setPaused,
   copyClipboardItem, toggleClipboardPin, toggleClipboardFavorite,
   deleteClipboardItem, restoreClipboardItem, clearClipboardHistory,
-  deletedClipboardItems, purgeClipboardItemForever,
 } from '../core/clipboard.js';
 import { icon, emptyArt } from '../ui/icons.js';
 import { toast, toastError, confirmDialog, timeAgo, formatNumber } from '../ui/components.js';
@@ -20,7 +19,6 @@ import { collectionList } from '../core/snippets.js';
 const els = {};
 let query = '';
 let listToken = 0;
-let trashMode = false;
 
 export function initClipboardView() {
   els.view = document.getElementById('view-clipboard');
@@ -28,7 +26,6 @@ export function initClipboardView() {
   els.statusText = document.querySelector('#clip-status .clip-status-text');
   els.pauseBtn = document.getElementById('clip-pause');
   els.clearBtn = document.getElementById('clip-clear');
-  els.trashBtn = document.getElementById('clip-trash-toggle');
   els.list = document.getElementById('clip-list');
   els.empty = document.getElementById('clipboard-empty');
   els.search = document.getElementById('clip-search-input');
@@ -43,12 +40,6 @@ export function initClipboardView() {
     await setPaused(!st.paused);
     toast(st.paused ? t('clip.monitoring.active') : t('clip.monitoring.paused'), { type: 'info' });
     void next;
-  });
-
-  els.trashBtn.addEventListener('click', () => {
-    trashMode = !trashMode;
-    els.trashBtn.classList.toggle('active', trashMode);
-    refresh();
   });
 
   els.clearBtn.addEventListener('click', async () => {
@@ -91,60 +82,9 @@ function collectionNameMap() {
 export function refresh() {
   if (!els.list) return;
   refreshStatus();
-  els.trashBtn.classList.toggle('active', trashMode);
-  const deleted = deletedClipboardItems();
-  els.trashBtn.textContent = `${t('clip.trashChip')} (${formatNumber(deleted.length)})`;
   const token = ++listToken;
-  const idToName = collectionNameMap();
-
-  // clipboard trash: soft-deleted items, restorable for 30 days
-  if (trashMode) {
-    els.list.innerHTML = '';
-    if (!deleted.length) {
-      els.list.style.display = 'none';
-      els.empty.innerHTML = `
-        <div class="empty-art">${emptyArt('trash')}</div>
-        <h3>${t('clip.trashEmpty.title')}</h3>
-        <p>${t('clip.trashEmpty.body')}</p>`;
-      els.empty.classList.remove('hidden');
-      return;
-    }
-    els.empty.classList.add('hidden');
-    els.list.style.display = '';
-    for (const it of deleted) {
-      const row = document.createElement('div');
-      row.className = 'clip-row trash-row';
-      const preview = it.contentType === 'image'
-        ? `<img class="clip-thumb" alt="" src="${it.content}">`
-        : `<span>${escapeHtml(it.contentType === 'files' ? (it.preview || '') : (it.preview || it.content).slice(0, 200))}</span>`;
-      row.innerHTML = `
-        <div class="clip-preview"></div>
-        <div class="clip-meta">
-          <span>${timeAgo(it.deletedAt)}</span>
-          <span class="meta-dot"></span>
-          <span>${t('clip.trashChip')}</span>
-        </div>
-        <div class="clip-actions">
-          <button class="icon-btn icon-btn-sm" data-act="restore" title="${t('clip.restore')}" aria-label="${t('clip.restore')}">${icon('restore', 14)}</button>
-          <button class="icon-btn icon-btn-sm" data-act="purge" title="${t('clip.forever')}" aria-label="${t('clip.forever')}">${icon('trash', 14)}</button>
-        </div>`;
-      row.querySelector('.clip-preview').innerHTML = preview;
-      row.querySelector('[data-act="restore"]').addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await restoreClipboardItem(it.id);
-        toast(t('clip.restored'));
-      });
-      row.querySelector('[data-act="purge"]').addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await purgeClipboardItemForever(it.id);
-        toast(t('clip.purged'));
-      });
-      els.list.appendChild(row);
-    }
-    return;
-  }
-
   const q = parseQuery(query);
+  const idToName = collectionNameMap();
 
   const pinned = [];
   const rest = [];

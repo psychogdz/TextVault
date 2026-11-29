@@ -231,7 +231,9 @@ async function tick() {
       const img = await readImagePayload(item, imgType);
       state.lastText = null;
       state.lastFiles = null;
-      if (img) {
+      if (img && img.hash !== state.lastImageHash) {
+        // capture ONLY when the image actually changed — an unchanged
+        // screenshot must not loop-capture on every poll (v2.3.1 regression)
         state.lastImageHash = img.hash;
         if (state.private) { state.skipped += 1; notifyState(); return; }
         captureImage(img, now);

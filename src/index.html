@@ -159,7 +159,6 @@
           <span class="clip-status-text" data-i18n="clip.monitoring.active">Monitoring active</span>
         </span>
         <span class="spacer"></span>
-        <button class="btn btn-ghost btn-sm" id="clip-trash-toggle" data-i18n="clip.trashChip">Deleted</button>
         <button class="btn btn-ghost btn-sm" id="clip-pause" data-i18n="clip.pause">Pause</button>
         <button class="btn btn-ghost-danger btn-sm" id="clip-clear" data-i18n="clip.clear">Clear History</button>
       </div>
@@ -279,6 +278,11 @@
     <section class="view view-trash hidden" id="view-trash">
       <div class="trash-head">
         <h2 class="view-title" data-i18n="trash.title">Trash</h2>
+        <div class="trash-tabs" role="tablist" aria-label="Trash sections">
+          <button class="trash-tab active" id="trash-tab-texts" role="tab" aria-selected="true" data-i18n="trash.tabTexts">Deleted Texts</button>
+          <button class="trash-tab" id="trash-tab-clipboard" role="tab" aria-selected="false" data-i18n="trash.tabClipboard">Deleted Clipboard</button>
+        </div>
+        <span class="spacer"></span>
         <button class="btn btn-ghost-danger btn-sm hidden" id="btn-empty-trash"><span class="btn-icon" data-icon="trash"></span> <span data-i18n="trash.emptyBtn">Empty Trash</span></button>
       </div>
       <div class="trash-list" id="trash-list"></div>

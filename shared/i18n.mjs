@@ -95,6 +95,8 @@ export const STRINGS = {
     'collections.btn': 'Collections',
     // trash
     'trash.title': 'Trash',
+    'trash.tabTexts': 'Deleted Texts',
+    'trash.tabClipboard': 'Deleted Clipboard',
     'trash.empty': 'Trash is empty',
     'trash.empty.body': 'Deleted texts are kept here so you can recover them if you change your mind.',
     'trash.restore': 'Restore',
@@ -577,6 +579,8 @@ export const STRINGS = {
     'open.url': 'بازکردن پیوند',
     'collections.btn': 'مجموعه‌ها',
     'trash.title': 'زباله‌دان',
+    'trash.tabTexts': 'متن‌های حذف‌شده',
+    'trash.tabClipboard': 'کلیپ‌بوردهای حذف‌شده',
     'trash.empty': 'زباله‌دان خالی است',
     'trash.empty.body': 'متن‌های حذف‌شده اینجا می‌مانند تا اگر نظرتان عوض شد بازگردانید.',
     'trash.restore': 'بازگردانی',
