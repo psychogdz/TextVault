@@ -128,7 +128,16 @@ function render() {
       </div>`;
     const p = row.querySelector('.quick-preview');
     if (masked) {
-      p.innerHTML = `<span class="clip-masked">${escapeHtml(t('clip.masked'))}</span>`;
+      // Sensitive rows hide their content until the mouse rests on them:
+      // the text materializes slowly (~2s) and a click copies it anyway.
+      row.classList.add('masked');
+      p.innerHTML = `<span class="clip-masked">${escapeHtml(t('clip.masked'))}</span>`
+        + '<span class="clip-reveal" aria-hidden="true"></span>';
+      const reveal = p.querySelector('.clip-reveal');
+      const c = it.content;
+      reveal.textContent = c.length > 200 ? c.slice(0, 200) + '…' : c;
+      row.addEventListener('mouseenter', () => row.classList.add('revealing'));
+      row.addEventListener('mouseleave', () => row.classList.remove('revealing'));
     } else {
       p.textContent = it.preview || it.content.slice(0, 160);
     }

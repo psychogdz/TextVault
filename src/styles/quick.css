@@ -78,6 +78,30 @@
   text-align: start;
 }
 .quick-meta { display: inline-flex; gap: 6px; color: var(--text-3, #8a8f9e); }
+
+/* Sensitive rows: content stays hidden until hover, then materializes
+   slowly over ~2s (blur + fade) — deliberate, never a flash. */
+.quick-preview { position: relative; }
+.quick-row .clip-reveal {
+  position: absolute;
+  inset: 0;
+  display: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.quick-row.masked.revealing .clip-masked { visibility: hidden; }
+.quick-row.masked.revealing .clip-reveal {
+  display: block;
+  animation: quick-reveal 2s ease both;
+}
+@keyframes quick-reveal {
+  from { opacity: 0; filter: blur(12px); }
+  60% { opacity: 0.75; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
 .quick-empty { padding: 20px; text-align: center; color: var(--text-3, #8a8f9e); font-size: 13px; }
 .quick-footer {
   display: flex;
