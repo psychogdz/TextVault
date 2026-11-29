@@ -867,7 +867,7 @@ export const STRINGS = {
   'stat.tags': 'برچسب\u200cها',
   'stat.characters': 'نویسه',
   'stat.inTrash': 'در زباله\u200cدان',
-  'set.madeWith': 'ساخته\u200cشده با Love',
+  'set.madeWith': 'ساخته\u200cشده با عشق',
   'quick.navigate': 'حرکت',
   'set.clip.retention': 'بازنگری زمانی',
   'set.clip.retention.d': 'حذف موارد کلیپ\u200cبورد قدیمی\u200cتر از این',
