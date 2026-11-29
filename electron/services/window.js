@@ -5,7 +5,8 @@
 // and main→renderer event helpers.
 
 const path = require('node:path');
-const { BrowserWindow, app } = require('electron');
+const fs = require('node:fs');
+const { BrowserWindow, app, screen } = require('electron');
 const { EMITTED } = require('../ipc/channels');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -17,10 +18,48 @@ let flushed = true;
 let closeResolver = null; // pending close-disposition callback
 const bootStart = Date.now(); // process-start reference for boot measurements
 
+/* ---------- window bounds persistence (size/position survive restarts) ---------- */
+
+const boundsFile = () => path.join(app.getPath('userData'), 'window-state.json');
+
+function loadSavedBounds() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'));
+    if (!raw || typeof raw.width !== 'number' || typeof raw.height !== 'number') return null;
+    // restore only when the saved rectangle still fits an existing display
+    const fits = screen.getAllDisplays().some((d) => {
+      const a = d.workArea;
+      return raw.x >= a.x - 8 && raw.y >= a.y - 8
+        && raw.x + raw.width <= a.x + a.width + 8
+        && raw.y + raw.height <= a.y + a.height + 8;
+    });
+    return fits ? { x: raw.x, y: raw.y, width: raw.width, height: raw.height, maximized: !!raw.maximized } : null;
+  } catch {
+    return null; // first run / unreadable state → sensible defaults
+  }
+}
+
+let boundsTimer = null;
+function flushBounds() {
+  if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return;
+  try {
+    const bounds = mainWindow.getNormalBounds();
+    bounds.maximized = mainWindow.isMaximized();
+    fs.writeFileSync(boundsFile(), JSON.stringify(bounds));
+  } catch { /* best effort — never fail the app over a state file */ }
+}
+
+function scheduleBoundsSave() {
+  clearTimeout(boundsTimer);
+  boundsTimer = setTimeout(flushBounds, 400);
+}
+
 function createWindow() {
+  const saved = loadSavedBounds();
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 920,
+    width: saved ? saved.width : 1440,
+    height: saved ? saved.height : 920,
+    ...(saved && Number.isFinite(saved.x) ? { x: saved.x, y: saved.y } : {}),
     minWidth: 980,
     minHeight: 620,
     show: false,
@@ -36,6 +75,9 @@ function createWindow() {
       spellcheck: false,
     },
   });
+  if (saved && saved.maximized) mainWindow.maximize();
+  mainWindow.on('resize', scheduleBoundsSave);
+  mainWindow.on('move', scheduleBoundsSave);
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
 
@@ -86,6 +128,7 @@ function createWindow() {
   // decide the close disposition (quit / hide to tray) per user settings —
   // closing the window must never silently stop clipboard monitoring.
   mainWindow.on('close', (event) => {
+    flushBounds(); // persist size/position even on quit-from-tray paths
     if (quitting || mainWindow.isDestroyed()) return;
     if (!flushed) {
       event.preventDefault();
