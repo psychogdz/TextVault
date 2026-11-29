@@ -4,6 +4,31 @@ All notable changes to TextVault are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.2.1] — 2026-11-29
+
+### Added
+
+- **New app logo** — a vault-dial-and-keyhole mark on a dark tile, matching the
+  app's accent palette. Used in the sidebar brand, the tray icon, and the
+  installer/exe icon (`test/make-icon.cjs` regenerates all sizes).
+
+### Changed
+
+- **No in-app auto-update** (product decision): the electron-updater machinery
+  and its dependency are removed. Settings → About now offers an "Open
+  releases" button that opens the GitHub releases page — new versions are
+  downloaded and installed manually.
+- **Quick Clipboard launcher: sensitive rows reveal on hover** — masked
+  (password-like) items now materialize their content slowly over ~2 seconds
+  when the mouse rests on them (blur + fade), so you can read what a row holds
+  before clicking to copy. Without hover they stay masked as before.
+
+### Fixed
+
+- Portable builds bundle **every** runtime dependency from package.json
+  instead of a hardcoded list — the v2.2.0 portable zip crashed at startup
+  because `electron-updater` was not copied in.
+
 ## [2.2.0] — 2026-11-28
 
 ### Added
