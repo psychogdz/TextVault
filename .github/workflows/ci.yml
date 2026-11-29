@@ -7,7 +7,7 @@ on:
 
 jobs:
   tests:
-    name: Unit + IPC tests (windows-latest)
+    name: Lint + Unit + IPC tests (windows-latest)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,5 +20,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run test suite (syntax + unit + ipc)
+      - name: Run test suite (lint + syntax + unit + ipc)
         run: npm test
+
+  e2e:
+    name: E2E suite (real app, windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run E2E suite (195 checks against the real app)
+        run: npx electron test/e2e.js
+        timeout-minutes: 20
