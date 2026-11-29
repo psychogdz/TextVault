@@ -22,6 +22,13 @@ All notable changes to TextVault are documented here. The format follows
   (password-like) items now materialize their content slowly over ~2 seconds
   when the mouse rests on them (blur + fade), so you can read what a row holds
   before clicking to copy. Without hover they stay masked as before.
+- **Windows-style back / forward navigation** — new Back/Forward buttons in
+  the topbar work alongside the mouse's side buttons (XButton1/XButton2) and
+  Alt+←/→, with a per-destination history (dashboard destinations like a tag
+  or Favorites are restored as left).
+- **Bigger brand mark** in the sidebar (46px tile, 30px glyph) so the new logo
+  is clearly visible; the About tagline sits on one line — "Made with Love"
+  (no emoji step) next to the bidi support note.
 
 ### Fixed
 

@@ -232,9 +232,10 @@ export function initSettings() {
         </div>
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.languages">Persian + English</div>
-          <div class="sr-desc about-lines">
-            <span class="about-line" dir="auto" data-i18n="set.bidiSupport">Full bidirectional text support</span>
-            <span class="about-line" dir="auto"><span data-i18n="set.madeWith">Made with</span> <span class="about-heart" aria-hidden="true">❤️</span></span>
+          <div class="sr-desc about-lines" dir="auto">
+            <span class="about-line" data-i18n="set.bidiSupport">Full bidirectional text support</span>
+            <span class="about-sep" aria-hidden="true">·</span>
+            <span class="about-line" data-i18n="set.madeWith">Made with Love</span>
           </div>
         </div>
       </div>

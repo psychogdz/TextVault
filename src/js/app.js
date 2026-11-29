@@ -36,7 +36,55 @@ const views = {
   settings: document.getElementById('view-settings'),
 };
 
+/* ------------- view history (Windows-style back / forward) ------------- */
+
+const viewHistory = { stack: [], index: -1, suppress: false };
+
+function updateHistoryButtons() {
+  const back = document.getElementById('btn-nav-back');
+  const fwd = document.getElementById('btn-nav-forward');
+  if (back) back.disabled = viewHistory.index <= 0;
+  if (fwd) fwd.disabled = viewHistory.index >= viewHistory.stack.length - 1;
+}
+
+App.historyBack = () => {
+  if (viewHistory.index > 0) {
+    viewHistory.index--;
+    applyHistoryState(viewHistory.stack[viewHistory.index]);
+  }
+};
+App.historyForward = () => {
+  if (viewHistory.index < viewHistory.stack.length - 1) {
+    viewHistory.index++;
+    applyHistoryState(viewHistory.stack[viewHistory.index]);
+  }
+};
+
+function applyHistoryState(state) {
+  viewHistory.suppress = true;
+  try {
+    // restore the dashboard destination (all / favorites / tag:…) that was
+    // active when this view was left
+    App.nav = state.nav;
+    App.setView(state.view);
+  } finally {
+    viewHistory.suppress = false;
+  }
+  updateHistoryButtons();
+}
+
 App.setView = (name) => {
+  if (!viewHistory.suppress) {
+    const entry = { view: name, nav: App.nav };
+    const cur = viewHistory.stack[viewHistory.index];
+    if (!cur || cur.view !== entry.view || cur.nav !== entry.nav) {
+      // a fresh navigation truncates the forward branch
+      viewHistory.stack = viewHistory.stack.slice(0, viewHistory.index + 1);
+      viewHistory.stack.push(entry);
+      if (viewHistory.stack.length > 60) viewHistory.stack.shift();
+      viewHistory.index = viewHistory.stack.length - 1;
+    }
+  }
   App.view = name;
   for (const [key, el] of Object.entries(views)) {
     el.classList.toggle('hidden', key !== name);
@@ -49,6 +97,7 @@ App.setView = (name) => {
   if (name === 'collections') refreshCollections();
   if (name === 'trash') refreshTrash();
   if (name === 'settings') renderSettings();
+  updateHistoryButtons();
 };
 
 App.openEditor = (id) => openEditorView(id);
@@ -429,6 +478,21 @@ async function boot() {
   wireSidebar();
   wireShortcuts();
   wireElectronBridge();
+
+  // Windows-style back / forward: topbar buttons, the mouse's side buttons
+  // (XButton1/XButton2) and Alt+Arrow — like Explorer's address bar.
+  document.getElementById('btn-nav-back').addEventListener('click', () => App.historyBack());
+  document.getElementById('btn-nav-forward').addEventListener('click', () => App.historyForward());
+  window.addEventListener('mousedown', (e) => {
+    if (e.button === 3) { e.preventDefault(); App.historyBack(); }
+    else if (e.button === 4) { e.preventDefault(); App.historyForward(); }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!e.altKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); App.historyBack(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); App.historyForward(); }
+  });
+  updateHistoryButtons();
 
   // system theme changes (when following "system")
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
