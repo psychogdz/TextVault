@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 // Production builds use the package.json version. The installer upgrade
@@ -15,6 +15,35 @@ const VERSION = process.env.TEXTVAULT_RELEASE_VERSION
 const RELEASE = path.join(ROOT, 'release');
 const APP = path.join(RELEASE, `TextVault-${VERSION}-Portable`);
 const APP_RESOURCES = path.join(APP, 'resources', 'app');
+
+/* ---- optional authenticode signing (env-gated; skips when unconfigured) ---- */
+// Set TEXTVAULT_SIGN_PFX (path to a .pfx) + TEXTVAULT_SIGN_PASSWORD to sign.
+// TEXTVAULT_SIGNTOOL may point at signtool.exe; otherwise it is resolved from
+// PATH. TEXTVAULT_SIGN_TS overrides the RFC3161 timestamp server.
+function maybeSign(file, label) {
+  const pfx = process.env.TEXTVAULT_SIGN_PFX;
+  const pass = process.env.TEXTVAULT_SIGN_PASSWORD;
+  if (!pfx || !pass) {
+    console.log(`signing: skipped ${label} — TEXTVAULT_SIGN_PFX / TEXTVAULT_SIGN_PASSWORD not set`);
+    return;
+  }
+  let tool = process.env.TEXTVAULT_SIGNTOOL || null;
+  if (!tool) {
+    const where = spawnSync('where', ['signtool.exe'], { encoding: 'utf8' });
+    tool = where.status === 0 ? where.stdout.split(/\r?\n/)[0].trim() : null;
+  }
+  if (!tool || !fs.existsSync(tool)) {
+    console.warn(`signing: signtool.exe not found — ${label} left UNSIGNED`);
+    return;
+  }
+  const ts = process.env.TEXTVAULT_SIGN_TS || 'http://timestamp.digicert.com';
+  console.log(`signing: ${label}`);
+  const res = spawnSync(tool, ['sign', '/fd', 'SHA256', '/td', 'SHA256', '/tr', ts, '/f', pfx, '/p', pass, file], { stdio: 'inherit' });
+  if (res.status !== 0) {
+    console.error(`signing FAILED for ${label} (exit ${res.status})`);
+    process.exit(1);
+  }
+}
 
 /* ---- collect production node_modules (docx + transitive deps) ---- */
 function pkgRoot(name, from = ROOT) {
@@ -87,6 +116,7 @@ function build() {
 
   // 4. branded exe name
   fs.renameSync(path.join(APP, 'electron.exe'), path.join(APP, 'TextVault.exe'));
+  maybeSign(path.join(APP, 'TextVault.exe'), 'TextVault.exe (portable)');
 
   console.log('assembled', APP);
 }

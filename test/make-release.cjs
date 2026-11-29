@@ -64,7 +64,37 @@ function compileInstaller(version, iscc) {
     console.error('Installer was not produced.');
     process.exit(1);
   }
+  maybeSign(SETUP(version), `TextVault-${version}-Setup.exe`);
   console.log('installer:', SETUP(version), (fs.statSync(SETUP(version)).size / 1024 / 1024).toFixed(1), 'MB');
+}
+
+/* ---- optional authenticode signing (env-gated; skips when unconfigured) ---- */
+// Same contract as make-portable.cjs: TEXTVAULT_SIGN_PFX + TEXTVAULT_SIGN_PASSWORD
+// (plus optional TEXTVAULT_SIGNTOOL / TEXTVAULT_SIGN_TS). Without them the
+// artifact stays unsigned and the build still succeeds.
+function maybeSign(file, label) {
+  const pfx = process.env.TEXTVAULT_SIGN_PFX;
+  const pass = process.env.TEXTVAULT_SIGN_PASSWORD;
+  if (!pfx || !pass) {
+    console.log(`signing: skipped ${label} — TEXTVAULT_SIGN_PFX / TEXTVAULT_SIGN_PASSWORD not set`);
+    return;
+  }
+  let tool = process.env.TEXTVAULT_SIGNTOOL || null;
+  if (!tool) {
+    const where = spawnSync('where', ['signtool.exe'], { encoding: 'utf8' });
+    tool = where.status === 0 ? where.stdout.split(/\r?\n/)[0].trim() : null;
+  }
+  if (!tool || !fs.existsSync(tool)) {
+    console.warn(`signing: signtool.exe not found — ${label} left UNSIGNED`);
+    return;
+  }
+  const ts = process.env.TEXTVAULT_SIGN_TS || 'http://timestamp.digicert.com';
+  console.log(`signing: ${label}`);
+  const res = spawnSync(tool, ['sign', '/fd', 'SHA256', '/td', 'SHA256', '/tr', ts, '/f', pfx, '/p', pass, file], { stdio: 'inherit' });
+  if (res.status !== 0) {
+    console.error(`signing FAILED for ${label} (exit ${res.status})`);
+    process.exit(1);
+  }
 }
 
 function installer() {
