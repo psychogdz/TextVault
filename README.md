@@ -39,7 +39,7 @@ Requirements: Windows 10/11 (64-bit). Everything ships self-contained — no Nod
 | Search (library) / Find (editor) | `Ctrl + F` |
 | Find & Replace | `Ctrl + H` |
 | Export menu | `Ctrl + E` |
-| Copy all text | `Ctrl + Shift + C` |
+| Copy all text | `Ctrl + C` |
 | Quick Clipboard launcher | `Ctrl + Shift + V` |
 | Command palette | `Ctrl + K` |
 | Back / Forward | Mouse side buttons · `Alt + ←/→` |
