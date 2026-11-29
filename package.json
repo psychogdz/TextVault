@@ -1,7 +1,7 @@
 {
   "name": "textvault",
   "productName": "TextVault",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "A modern, polished text manager for saving, organizing, searching and exporting snippets, notes and documents — with first-class Persian/English bidirectional text support.",
   "main": "electron/main.js",
   "author": "TextVault",
@@ -26,11 +26,6 @@
       "shared/**/*",
       "package.json"
     ],
-    "publish": {
-      "provider": "github",
-      "owner": "psychogdz",
-      "repo": "TextVault"
-    },
     "win": {
       "target": [
         "nsis"
@@ -48,7 +43,6 @@
     "eslint": "^9.39.5"
   },
   "dependencies": {
-    "docx": "^9.0.2",
-    "electron-updater": "^6.8.11"
+    "docx": "^9.0.2"
   }
 }

@@ -30,8 +30,6 @@ const HANDLED = Object.freeze({
   QUICK_HIDE: 'tv:quick-hide',
   SET_SHORTCUT: 'tv:set-shortcut',
   SET_LANGUAGE: 'tv:set-language',
-  // Auto-update (Phase 8): manual check from Settings
-  CHECK_UPDATES: 'tv:check-updates',
 });
 
 const EMITTED = Object.freeze({
@@ -43,8 +41,6 @@ const EMITTED = Object.freeze({
   CLIPBOARD_STATE_CHANGED: 'clipboard:state-changed',
   // Window close behavior (Phase 3)
   CLOSE_REQUEST: 'tv:close-request',
-  // Auto-update (Phase 8): silent status events (available/downloading/…)
-  UPDATE_STATUS: 'tv:update-status',
 });
 
 module.exports = { HANDLED, EMITTED };

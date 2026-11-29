@@ -90,15 +90,6 @@ app.whenReady().then(async () => {
   // works even before the renderer syncs the user's configured accelerator.
   quickWindow.registerQuickShortcut('Control+Shift+V');
 
-  // Auto-update (Phase 8): status events are pushed to the main window so
-  // the Settings view can show them. Dev/unpackaged runs never check.
-  const updaterService = require('./services/updater');
-  const { sendToMain } = require('./services/window');
-  const { EMITTED: E } = require('./ipc/channels');
-  updaterService.initUpdater({
-    onStatus: (st) => sendToMain(E.UPDATE_STATUS, st),
-  });
-
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

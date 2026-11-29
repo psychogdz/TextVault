@@ -12,7 +12,6 @@ const { HANDLED } = require('./channels');
 const v = require('./validate');
 const { getMainWindow, markFlushed, markDirty, setQuitting, resolveCloseDisposition } = require('../services/window');
 const clipboardService = require('../services/clipboard-service');
-const updaterService = require('../services/updater');
 const quickWindow = require('../services/quick-window');
 
 // Hooks provided by the composition root (avoids a main.js require cycle).
@@ -177,10 +176,6 @@ function registerIpcHandlers(bridgeHooks = {}) {
   ipcMain.handle(HANDLED.EXPORT, handleExport);
   ipcMain.handle(HANDLED.BACKUP_EXPORT, handleBackupExport);
   ipcMain.handle(HANDLED.BACKUP_IMPORT, handleBackupImport);
-
-  // Auto-update (Phase 8): manual check from Settings; progress events are
-  // pushed to the main window by the updater service via UPDATE_STATUS.
-  ipcMain.handle(HANDLED.CHECK_UPDATES, () => updaterService.checkForUpdates());
 
   ipcMain.handle(HANDLED.CLIPBOARD_READ, () => clipboard.readText());
   ipcMain.handle(HANDLED.CLIPBOARD_WRITE, async (_ev, text) => {

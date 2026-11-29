@@ -227,11 +227,8 @@ export function initSettings() {
           <div class="sr-label" id="set-version">2.2.0</div>
         </div>
         <div class="setting-row">
-          <div class="sr-label" data-i18n="set.updates.check">Check for updates</div>
-          <div class="sr-desc" style="text-align:right">
-            <div id="set-updates-status" aria-live="polite"></div>
-            <button class="btn btn-ghost btn-sm" id="set-check-updates" data-i18n-aria="set.updates.check">${icon('download', 14)} <span data-i18n="set.updates.checkBtn">Check now</span></button>
-          </div>
+          <div><div class="sr-label" data-i18n="set.releases">Latest version</div><div class="sr-desc" data-i18n="set.releases.d">New builds are published on the releases page — install them manually</div></div>
+          <button class="btn btn-ghost btn-sm" id="set-open-releases" data-i18n-aria="set.releases.open">${icon('external', 14)} <span data-i18n="set.releases.open">Open releases</span></button>
         </div>
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.languages">Persian + English</div>
@@ -410,29 +407,11 @@ export function initSettings() {
   });
   document.getElementById('set-import').addEventListener('click', importLibrary);
 
-  // Auto-update (Phase 8): manual check + silent background status events.
-  const updateStatusEl = document.getElementById('set-updates-status');
-  const updateStatusText = (st) => {
-    if (!st || !st.status) return '';
-    switch (st.status) {
-      case 'checking': return t('set.updates.checking');
-      case 'latest': return t('set.updates.latest');
-      case 'available': return t('set.updates.available', { v: st.detail == null ? '' : st.detail });
-      case 'downloading': return t('set.updates.downloading', { p: st.detail == null ? '' : st.detail });
-      case 'downloaded': return t('set.updates.downloaded');
-      case 'dev': return t('set.updates.dev');
-      case 'error': return t('set.updates.error', { detail: st.detail == null ? '' : st.detail });
-      default: return '';
-    }
-  };
-  const paintUpdateStatus = (st) => { updateStatusEl.textContent = updateStatusText(st); };
-  document.getElementById('set-check-updates').addEventListener('click', async () => {
-    paintUpdateStatus({ status: 'checking' });
-    paintUpdateStatus(await window.tv.checkUpdates());
+  // New builds are installed manually from the releases page — no in-app
+  // auto-update machinery by product decision.
+  document.getElementById('set-open-releases').addEventListener('click', () => {
+    window.tv.openExternal('https://github.com/psychogdz/TextVault/releases/latest');
   });
-  if (typeof window.tv.onUpdateStatus === 'function') {
-    window.tv.onUpdateStatus(paintUpdateStatus);
-  }
 
   App.on('entries-changed', () => { if (App.view === 'settings') render(); });
 }
