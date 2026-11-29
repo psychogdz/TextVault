@@ -4,6 +4,25 @@ All notable changes to TextVault are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.2] — 2026-11-29
+
+### Fixed
+
+- **Image capture loop** — an unchanged screenshot was re-captured on every
+  300 ms poll (the rewritten Electron 44 capture tick had lost its hash
+  guard). Images are now captured only when they actually change.
+- **Trash survives backups** — trashed clipboard items are now included in
+  backup exports and keep their trash state through import/restore (texts
+  already did). Losing the trash in a backup would have broken the 30-day
+  recovery promise.
+
+### Changed
+
+- The clipboard trash lives in the **Trash section** behind two tabs —
+  "Deleted Texts" / "Deleted Clipboard" — instead of a chip inside the
+  Clipboard view; per-item restore/delete-forever and an Empty button that
+  follows the active tab.
+
 ## [2.3.1] — 2026-11-29
 
 ### Fixed

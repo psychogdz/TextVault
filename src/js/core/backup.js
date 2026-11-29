@@ -8,18 +8,20 @@
 import { App } from '../state.js';
 import { db } from './db.js';
 import { reviveEntry } from './entry.js';
-import { clipboardItems, reviveClipboardItem, reloadClipboardCache } from './clipboard.js';
+import { clipboardItems, allClipboardItems, reviveClipboardItem, reloadClipboardCache } from './clipboard.js';
 import {
   snippetList, collectionList, reviveSnippet,
   reloadSnippetsCache, reloadCollectionsCache,
 } from './snippets.js';
 
 /** Gather the library into a backup payload (shared by manual + auto export).
- *  Clipboard history is opt-out (Settings → Backup → include-clipboard). */
+ *  Clipboard history — INCLUDING trashed items, so the 30-day recovery
+ *  promise survives a backup/restore round-trip — is gated by the
+ *  include-clipboard setting (Settings → Backup). */
 export function gatherLibraryPayload({ includeClipboard = true } = {}) {
   return {
     entries: [...App.entries.values()],
-    ...(includeClipboard ? { clipboard: clipboardItems() } : {}),
+    ...(includeClipboard ? { clipboard: allClipboardItems() } : {}),
     snippets: snippetList(),
     collections: collectionList().map((c) => ({ ...c })),
   };

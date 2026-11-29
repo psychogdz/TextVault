@@ -29,6 +29,11 @@ export function clipboardItems() {
 
 export function clipboardCount() { return clipboardItems().length; }
 
+/** Every stored item — active AND trashed (backup must round-trip the trash). */
+export function allClipboardItems() {
+  return [...items.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
 /** Items in the clipboard trash (soft-deleted), newest deletion first. */
 export function deletedClipboardItems() {
   return [...items.values()]
@@ -158,6 +163,8 @@ export function reviveClipboardItem(raw) {
   item.collections = Array.isArray(raw.collections)
     ? raw.collections.filter((c) => typeof c === 'string') : [];
   item.preview = typeof raw.preview === 'string' ? raw.preview : item.preview;
+  // trashed items keep their trash state through backup/restore round-trips
+  if (Number.isFinite(raw.deletedAt)) item.deletedAt = raw.deletedAt;
   return validateClipboardRecord(item).ok ? item : null;
 }
 
