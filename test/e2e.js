@@ -903,9 +903,9 @@ async function main() {
   // The virtual grid re-flows asynchronously via ResizeObserver — wait for the
   // layout to settle instead of using a fixed sleep (a mid-transition capture
   // can still hold pre-maximize positions and show transient overlaps).
-  const settleLayout = async () => {
+  const settleLayout = async (ok) => {
     let last = await layoutAssertions();
-    for (let i = 0; i < 30 && !last.error && (last.overlap > 0 || last.outside > 0 || last.widths.length !== 1); i++) {
+    for (let i = 0; i < 30 && !last.error && (last.overlap > 0 || last.outside > 0 || last.widths.length !== 1 || (ok && !ok(last))); i++) {
       await sleep(150);
       last = await layoutAssertions();
     }
@@ -925,8 +925,7 @@ async function main() {
   await waitForWnd(() => !win.isMaximized());
   win.setBounds({ x: 80, y: 40, width: 1440, height: 920 });
   await waitForWnd(() => Math.abs(win.getBounds().width - 1440) < 40);
-  await sleep(400);
-  const layoutRestored = await layoutAssertions();
+  const layoutRestored = await settleLayout((l) => l.viewportW === layoutNormal.viewportW);
   check('restored layout returns to normal metrics',
     !layoutRestored.error && layoutRestored.overlap === 0 && layoutRestored.outside === 0
     && layoutRestored.widths.length === 1 && layoutRestored.viewportW === layoutNormal.viewportW,
@@ -935,8 +934,7 @@ async function main() {
   // small manual resize (kept within screen bounds)
   win.setBounds({ x: 40, y: 20, width: 1080, height: 720 });
   await waitForWnd(() => Math.abs(win.getBounds().width - 1080) < 40);
-  await sleep(400);
-  const layoutSmall = await layoutAssertions();
+  const layoutSmall = await settleLayout((l) => l.viewportW < layoutNormal.viewportW);
   check('small-window layout is intact',
     !layoutSmall.error && layoutSmall.overlap === 0 && layoutSmall.outside === 0
     && layoutSmall.widths.length === 1 && layoutSmall.viewportW < layoutNormal.viewportW,

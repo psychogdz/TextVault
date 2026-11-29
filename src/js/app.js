@@ -15,7 +15,7 @@ import {
   createSnippet, updateSnippet, deleteSnippet, createCollection, renameCollection,
   deleteCollection, setItemCollections, collectionMembers,
 } from './core/snippets.js';
-import { exportLibrary as exportBackup, importBackup } from './core/backup.js';
+import { exportLibrary as exportBackup, importBackup, startAutoBackupLoop } from './core/backup.js';
 import {
   initClipboard, applyCapture, setMonitorState, clipboardCount,
   clipboardItems, getMonitorState, clearClipboardHistory,
@@ -461,6 +461,22 @@ function askCloseBehavior() {
 
 /* ---------------- boot ---------------- */
 
+/* First-run welcome: language pick (runs once; welcomeDone persists). */
+function showWelcome() {
+  const overlay = document.getElementById('welcome');
+  if (!overlay) return;
+  overlay.classList.remove('hidden');
+  const choose = (lang) => {
+    App.settings.language = lang;
+    App.settings.welcomeDone = true;
+    App.persistSettings();
+    App.applyLanguage();
+    overlay.classList.add('hidden');
+  };
+  document.getElementById('welcome-en').addEventListener('click', () => choose('en'));
+  document.getElementById('welcome-fa').addEventListener('click', () => choose('fa'));
+}
+
 async function boot() {
   hydrateIcons(document.body);
   applyTheme();
@@ -534,13 +550,26 @@ async function boot() {
   App.on('clipboard-changed', refreshSidebar);
   App.on('library-changed', refreshSidebar);
 
+  // scheduled auto backup (hourly gate; runs when the interval is due)
+  startAutoBackupLoop();
+  App.on('auto-backup-done', (res) => {
+    toast(translate('set.autobackup.doneToast', { n: formatNumber(res.count) }), { type: 'info' });
+  });
+
   // i18n + global shortcut (Phase 6)
   initCommands({ toggleTheme });
   App.applyLanguage();
   window.tv.setShortcut(App.settings.clipboard?.quickShortcut).catch(() => {});
 
+  // First-run welcome: pick the UI language once, then never again.
+  if (!App.settings.welcomeDone) showWelcome();
+
   // programmatic test hook (only when launched with ?e2e=1 by the test runner)
   if (new URLSearchParams(location.search).get('e2e') === '1') {
+    // the E2E suite drives the app programmatically — the language-pick
+    // overlay (and its full-screen blur) must never cover the page under test
+    App.settings.welcomeDone = true;
+    document.getElementById('welcome')?.classList.add('hidden');
     window.__TV_TEST__ = {
       App,
       ready: true,

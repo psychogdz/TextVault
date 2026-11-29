@@ -158,7 +158,12 @@ export async function reloadClipboardCache() {
 export async function copyClipboardItem(id) {
   const it = items.get(id);
   if (!it) return false;
-  await window.tv.clipboardWrite(it.content);
+  // text copies as a string; images/files go back with their content type
+  await window.tv.clipboardWrite(
+    it.contentType && it.contentType !== 'text'
+      ? { contentType: it.contentType, content: it.content }
+      : it.content,
+  );
   return true;
 }
 

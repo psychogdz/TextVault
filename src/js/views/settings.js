@@ -210,6 +210,23 @@ export function initSettings() {
           <div><div class="sr-label" data-i18n="set.restoreTitle">Restore</div><div class="sr-desc" data-i18n="set.restoreDesc">Import a TextVault backup (merge or replace) — v1 and v2</div></div>
           <button class="btn btn-ghost btn-sm" id="set-import">${icon('download', 14)} <span data-i18n="set.importLib">Import Library</span></button>
         </div>
+        <div class="setting-row">
+          <div><div class="sr-label" data-i18n="set.autobackup.title">Automatic backup</div><div class="sr-desc" data-i18n="set.autobackup.d">Writes a full backup JSON into the chosen folder on schedule (keeps the last 10)</div></div>
+          <div class="switch" id="set-autobackup" role="switch" tabindex="0" aria-checked="false" aria-label="Automatic backup" data-i18n-aria="set.autobackup.title"></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sr-label" data-i18n="set.autobackup.every">Frequency</div><div class="sr-desc" id="set-autobackup-info">—</div></div>
+          <div class="select-wrap">
+            <select id="set-autobackup-interval" data-i18n-aria="set.autobackup.every" aria-label="Frequency">
+              <option value="1" data-i18n="set.autobackup.daily">Daily</option>
+              <option value="7" data-i18n="set.autobackup.weekly">Weekly</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sr-label" data-i18n="set.autobackup.folder">Backup folder</div><div class="sr-desc" id="set-autobackup-dir-label" data-i18n="set.autobackup.none">No folder chosen</div></div>
+          <button class="btn btn-ghost btn-sm" id="set-autobackup-pick">${icon('folder', 14)} <span data-i18n="set.autobackup.pick">Choose folder</span></button>
+        </div>
       </div>
 
       <div class="settings-card" id="set-card-shortcuts">
@@ -414,6 +431,47 @@ export function initSettings() {
     window.tv.openExternal('https://github.com/psychogdz/TextVault/releases/latest');
   });
 
+  // Scheduled auto backup: switch, frequency, folder picker + status labels.
+  const abSwitch = document.getElementById('set-autobackup');
+  const abInterval = document.getElementById('set-autobackup-interval');
+  const abDirLabel = document.getElementById('set-autobackup-dir-label');
+  const abInfo = document.getElementById('set-autobackup-info');
+  const ab = () => App.settings.autoBackup || { enabled: false, intervalDays: 7, dir: '', lastAt: 0 };
+  const paintAutoBackup = () => {
+    const s = ab();
+    abSwitch.setAttribute('aria-checked', s.enabled ? 'true' : 'false');
+    abInterval.value = String(s.intervalDays === 1 ? 1 : 7);
+    abDirLabel.textContent = s.dir || t('set.autobackup.none');
+    abDirLabel.removeAttribute('data-i18n');
+    abDirLabel.title = s.dir || '';
+    abInfo.textContent = s.lastAt
+      ? `${t('set.autobackup.last')} ${new Date(s.lastAt).toLocaleString()}`
+      : '—';
+  };
+  const toggleAb = () => {
+    App.settings.autoBackup = { ...ab(), enabled: !ab().enabled };
+    App.persistSettings();
+    paintAutoBackup();
+  };
+  abSwitch.addEventListener('click', toggleAb);
+  abSwitch.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAb(); }
+  });
+  abInterval.addEventListener('change', () => {
+    App.settings.autoBackup = { ...ab(), intervalDays: Number(abInterval.value) || 7 };
+    App.persistSettings();
+    paintAutoBackup();
+  });
+  document.getElementById('set-autobackup-pick').addEventListener('click', async () => {
+    const res = await window.tv.backupAutoPick();
+    if (res && res.ok && res.dir) {
+      App.settings.autoBackup = { ...ab(), dir: res.dir };
+      App.persistSettings();
+      paintAutoBackup();
+    }
+  });
+  paintAutoBackup();
+
   App.on('entries-changed', () => { if (App.view === 'settings') render(); });
 }
 
@@ -555,8 +613,15 @@ export function openSettingsHelp(kind) {
   // (anchored by id — positional indices drifted when the Language card
   // was inserted and scrolled to the wrong cards)
   App.setView('settings');
-  setTimeout(() => {
+  // The settings view re-renders on concurrent entries-changed events, and a
+  // re-render resets scrollTop — re-issue the scroll briefly so the target
+  // card always ends up in view even if a render lands mid-animation.
+  let tries = 0;
+  const tickScroll = () => {
     const target = document.getElementById(kind === 'shortcuts' ? 'set-card-shortcuts' : 'set-card-about');
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 60);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (++tries < 6) setTimeout(tickScroll, 130);
+  };
+  setTimeout(tickScroll, 60);
 }

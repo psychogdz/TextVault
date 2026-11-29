@@ -23,6 +23,7 @@ const {
 const { detectContentType, actionsForType } = await imp('shared/detect.mjs');
 const { validateSnippetRecord, validateCollectionRecord } = await imp('shared/validation.mjs');
 const { parseQuery, matchClipboardItem, matchSnippet } = await imp('shared/query.mjs');
+const { renderMarkdown } = await imp('shared/markdown.mjs');
 const { STRINGS, t, setLanguage, languageDirection, itemsKey } = await imp('shared/i18n.mjs');
 const { buildTxt } = await imp('electron/exporters/txt.js');
 const { buildDocxBuffer } = await imp('electron/exporters/docx-builder.mjs');
@@ -537,6 +538,62 @@ test('time retention removes only stale unprotected items', () => {
   assert.deepEqual(applyTimeRetention(items, undefined, now), []);
 });
 
+console.log('\nclipboard image / file records:');
+test('validateClipboardRecord accepts image and file captures, rejects malformed', () => {
+  const base = { id: 'i1', createdAt: 1, updatedAt: 1, tags: [], collections: [], isPinned: false, isFavorite: false };
+  const pngUrl = 'data:image/png;base64,iVBORw0KGgo=';
+  const okImg = validateClipboardRecord({ ...base, content: pngUrl, contentType: 'image' });
+  assert.equal(okImg.ok, true);
+  const badImg = validateClipboardRecord({ ...base, content: 'data:text/html;base64,PGI+', contentType: 'image' });
+  assert.equal(badImg.ok, false);
+  const okFiles = validateClipboardRecord({ ...base, content: JSON.stringify(['C:\\a\\b.txt', 'C:\\a\\c.png']), contentType: 'files' });
+  assert.equal(okFiles.ok, true);
+  const badFiles = validateClipboardRecord({ ...base, content: '["C:\\\\a.txt"]', contentType: 'image' }); // wrong type label
+  assert.equal(badFiles.ok, false);
+  const notJson = validateClipboardRecord({ ...base, content: 'C:\\a.txt', contentType: 'files' });
+  assert.equal(notJson.ok, false);
+  const unknown = validateClipboardRecord({ ...base, content: 'x', contentType: 'video' });
+  assert.equal(unknown.ok, false);
+  // text still validates with no contentType at all
+  assert.equal(validateClipboardRecord({ ...base, content: 'plain' }).ok, true);
+});
+test('buildClipboardItem carries contentType and explicit preview', () => {
+  const it = buildClipboardItem({ id: 'i', content: 'data:image/png;base64,iVBORw0KGgo=', contentType: 'image', preview: '[image 800×600]', createdAt: 1, updatedAt: 1 });
+  assert.equal(it.contentType, 'image');
+  assert.equal(it.preview, '[image 800×600]');
+  const files = buildClipboardItem({ id: 'j', content: '["C:\\\\x.txt"]', contentType: 'files', preview: 'x.txt', createdAt: 1, updatedAt: 1 });
+  assert.equal(files.contentType, 'files');
+  assert.equal(files.preview, 'x.txt');
+});
+
+console.log('\nmarkdown preview:');test('markdown escapes every HTML character (XSS-safe by construction)', () => {
+  const html = renderMarkdown('<script>alert(1)</script> <img src=x onerror=alert(2)>');
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('<img'));
+  assert.ok(html.includes('&lt;script&gt;'));
+});
+test('markdown renders headings, emphasis, code and lists', () => {
+  const html = renderMarkdown('# Title\n\n**bold** *it* `code`\n\n- a\n- b\n\n1. one\n2. two');
+  assert.ok(html.includes('<h1>Title</h1>'));
+  assert.ok(html.includes('<strong>bold</strong>'));
+  assert.ok(html.includes('<em>it</em>'));
+  assert.ok(html.includes('<code>code</code>'));
+  assert.ok(html.includes('<ul>') && html.includes('<li>a</li>'));
+  assert.ok(html.includes('<ol>') && html.includes('<li>one</li>'));
+});
+test('markdown fenced code blocks render escaped', () => {
+  const html = renderMarkdown('```\n<div>&amp;</div>\n```');
+  assert.ok(html.includes('<pre><code>'));
+  assert.ok(html.includes('&lt;div&gt;'));
+});
+test('markdown links: http allowed, javascript: blocked', () => {
+  const ok = renderMarkdown('[site](https://example.com)');
+  assert.ok(ok.includes('href="https://example.com"'));
+  const bad = renderMarkdown('[x](javascript:alert(1))');
+  assert.ok(!bad.includes('<a href="javascript'));
+  assert.ok(bad.includes('[x](javascript:alert(1))')); // stays as escaped text
+});
+
 console.log('\nquery parsing + matching:');
 test('parses all operators', () => {
   const q = parseQuery('hello tag:python type:url is:fav is:pinned collection:work');
@@ -551,6 +608,35 @@ test('parses all operators', () => {
 test('empty query is recognized', () => {
   assert.equal(parseQuery('').empty, true);
   assert.equal(parseQuery('   ').empty, true);
+});
+test('advanced: quoted phrases, negation, regex and dates', () => {
+  const now = Date.now();
+  const mk = (content, createdAt = now) => ({
+    id: 'x', content, tags: [], collections: [], isPinned: false, isFavorite: false,
+    contentType: 'text', createdAt,
+  });
+  // quoted phrase: exact multi-word substring
+  const item = mk('deploy the API keys متن');
+  assert.equal(matchClipboardItem(item, parseQuery('"the API"')), true);
+  assert.equal(matchClipboardItem(item, parseQuery('"API the"')), false);
+  // negation
+  assert.equal(matchClipboardItem(item, parseQuery('deploy -keys')), false);
+  assert.equal(matchClipboardItem(item, parseQuery('deploy -missing')), true);
+  assert.equal(matchClipboardItem(item, parseQuery('-"the API"')), false);
+  // regex (case-insensitive), invalid regex degrades to a literal
+  assert.equal(matchClipboardItem(item, parseQuery('re:api\\s+keys')), true);
+  assert.equal(matchClipboardItem(item, parseQuery('re:[unclosed')), false); // invalid → literal '[unclosed' not in content
+  assert.equal(matchClipboardItem(mk('regex [unclosed ok'), parseQuery('re:[unclosed')), true);
+  // dates
+  const old = mk('old note', now - 10 * 86_400_000);
+  assert.equal(matchClipboardItem(old, parseQuery('after:2020-01-01')), true);
+  assert.equal(matchClipboardItem(old, parseQuery('after:' + new Date(now - 3 * 86_400_000).toISOString().slice(0, 10))), false);
+  assert.equal(matchClipboardItem(old, parseQuery('before:' + new Date(now - 5 * 86_400_000).toISOString().slice(0, 10))), true);
+  assert.equal(matchClipboardItem(mk('fresh'), parseQuery('days:7')), true);
+  assert.equal(matchClipboardItem(old, parseQuery('days:7')), false);
+  // empty stays empty only when nothing advanced is present
+  assert.equal(parseQuery('days:7').empty, false);
+  assert.equal(parseQuery('"phrase"').empty, false);
 });
 test('clipboard matching honors every operator', () => {
   const idToName = new Map([['c1', 'Work'], ['c2', 'Dev']]);

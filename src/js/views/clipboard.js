@@ -123,9 +123,19 @@ function renderRow(item) {
   if (item.isSensitive) row.dataset.sensitive = '1';
 
   const masked = item.isSensitive && !row.dataset.revealed;
-  const preview = masked
-    ? `<span class="clip-masked">${escapeHtml(t('clip.masked'))}</span>`
-    : escapeHtml(item.preview || '');
+  let preview;
+  if (item.contentType === 'image') {
+    // stored content IS a safe PNG data URL (validated at the storage layer)
+    preview = `<img class="clip-thumb" alt="" src="${item.content}">`;
+  } else if (item.contentType === 'files') {
+    let names = '';
+    try { names = JSON.parse(item.content).map((p) => p.split(/[\\/]/).pop()).join(', '); } catch { names = ''; }
+    preview = `<span class="clip-files">${escapeHtml(names || item.preview || '')}</span>`;
+  } else {
+    preview = masked
+      ? `<span class="clip-masked">${escapeHtml(t('clip.masked'))}</span>`
+      : escapeHtml(item.preview || '');
+  }
   const type = item.contentType && item.contentType !== 'text'
     ? item.contentType : detectContentType(item.content || '');
 
@@ -139,7 +149,11 @@ function renderRow(item) {
     <div class="clip-meta">
       <span>${timeAgo(item.updatedAt)}</span>
       <span class="meta-dot"></span>
-      <span>${formatNumber(item.content.length)} ${t('chars')}</span>
+      ${item.contentType === 'image'
+        ? `<span>${escapeHtml(item.preview || '[image]')}</span>`
+        : item.contentType === 'files'
+          ? `<span>${formatNumber(JSON.parse(item.content || '[]').length)} ${t('items')}</span>`
+          : `<span>${formatNumber(item.content.length)} ${t('chars')}</span>`}
       ${type !== 'text' ? `<span class="meta-dot"></span><span class="clip-type">${type}</span>` : ''}
     </div>
     <div class="clip-actions">

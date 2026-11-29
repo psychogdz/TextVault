@@ -10,6 +10,7 @@ export const DUPLICATE_POLICIES = ['top', 'new'];
 // 'new' — every copy creates a new history entry.
 
 export const CLIPBOARD_CONTENT_LIMIT = 1024 * 1024; // 1 MB of text per capture
+export const CLIPBOARD_IMAGE_LIMIT = 5 * 1024 * 1024; // PNG bytes per image capture
 
 /** Preview + hash-free identity helper used by policies and UI. */
 export function clipboardPreview(content, maxLen = 220) {
@@ -71,13 +72,15 @@ export function applyTimeRetention(items, retentionDays, now = Date.now()) {
     .map((it) => it.id);
 }
 
-/** Build the canonical clipboard record (caller supplies id + timestamps). */
-export function buildClipboardItem({ id, content, createdAt, updatedAt, isSensitive, sensitiveKinds, sourceApplication = null }) {
+/** Build the canonical clipboard record (caller supplies id + timestamps).
+ *  contentType 'text' | 'image' | 'files'; images/files pass an explicit
+ *  preview (the raw content is a data URL / JSON path list, not prose). */
+export function buildClipboardItem({ id, content, contentType = 'text', preview = null, createdAt, updatedAt, isSensitive, sensitiveKinds, sourceApplication = null }) {
   return {
     id,
-    contentType: 'text',
+    contentType,
     content,
-    preview: clipboardPreview(content),
+    preview: preview || clipboardPreview(content),
     createdAt,
     updatedAt,
     sourceApplication,

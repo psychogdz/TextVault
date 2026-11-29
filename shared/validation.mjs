@@ -5,12 +5,16 @@
 
 export const LIMITS = Object.freeze({
   ENTRY_CONTENT: 5 * 1024 * 1024,      // per-entry text content, characters
+  CLIPBOARD_IMAGE: 6 * 1024 * 1024,    // clipboard image data-URL, characters
+  CLIPBOARD_FILES: 100,                // paths per clipboard file capture
   ENTRY_TITLE: 300,                    // title characters
   ENTRY_DESCRIPTION: 2000,             // description characters
   ENTRY_TAGS: 24,                      // tags per entry
   TAG_LENGTH: 64,                      // characters per tag
   SETTINGS_JSON: 256 * 1024,           // serialized settings budget
 });
+
+export const CLIPBOARD_TYPES = ['text', 'image', 'files'];
 
 // Current persistent schema version. Bump when a migration is added to
 // MIGRATIONS (shared/storage-migrations.mjs) and keep both in sync.
@@ -50,6 +54,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   }),
   closeBehavior: 'ask',     // 'quit' | 'tray' | 'ask' (ask once, then remember)
   language: 'en',           // 'en' | 'fa' — UI language and direction
+  welcomeDone: false,       // first-run welcome screen (language pick) shown
+  autoBackup: Object.freeze({ // scheduled full-library backup (see settings)
+    enabled: false,
+    intervalDays: 7,        // 1 = daily, 7 = weekly (clamped 1..30)
+    dir: '',                // folder chosen through the native picker
+    lastAt: 0,              // timestamp of the last completed auto backup
+  }),
 });
 
 function isObj(v) {
@@ -101,8 +112,32 @@ export function validateClipboardRecord(record) {
   if (typeof record.id !== 'string' || record.id.length === 0 || record.id.length > 128) {
     return { ok: false, error: 'Record id is missing or invalid.' };
   }
-  if (typeof record.content !== 'string') return { ok: false, error: 'Record content must be text.' };
-  if (record.content.length > LIMITS.ENTRY_CONTENT) {
+  const type = record.contentType === undefined ? 'text' : record.contentType;
+  if (!CLIPBOARD_TYPES.includes(type)) {
+    return { ok: false, error: 'Record contentType is invalid.' };
+  }
+  if (typeof record.content !== 'string') return { ok: false, error: 'Record content must be a string.' };
+  if (type === 'image') {
+    // content is a PNG data URL produced by the capture engine
+    if (!record.content.startsWith('data:image/png;base64,')) {
+      return { ok: false, error: 'Image content must be a PNG data URL.' };
+    }
+    if (record.content.length > LIMITS.CLIPBOARD_IMAGE) {
+      return { ok: false, error: 'Image content exceeds the size limit.' };
+    }
+  } else if (type === 'files') {
+    // content is a JSON array of copied file paths
+    let paths = null;
+    try { paths = JSON.parse(record.content); } catch { paths = null; }
+    if (!Array.isArray(paths) || paths.length === 0
+        || paths.length > LIMITS.CLIPBOARD_FILES
+        || paths.some((p) => typeof p !== 'string' || p.length === 0 || p.length > 1024)) {
+      return { ok: false, error: 'Files content must be a JSON array of paths.' };
+    }
+    if (record.content.length > LIMITS.ENTRY_CONTENT) {
+      return { ok: false, error: 'Record content exceeds the size limit.' };
+    }
+  } else if (record.content.length > LIMITS.ENTRY_CONTENT) {
     return { ok: false, error: 'Record content exceeds the size limit.' };
   }
   if (record.contentType !== undefined && typeof record.contentType !== 'string') {
@@ -212,6 +247,16 @@ export function sanitizeSettings(raw) {
   }
   if (CLOSE_BEHAVIORS.includes(src.closeBehavior)) out.closeBehavior = src.closeBehavior;
   if (LANGUAGES.includes(src.language)) out.language = src.language;
+  if (typeof src.welcomeDone === 'boolean') out.welcomeDone = src.welcomeDone;
+  const ab = isObj(src.autoBackup) ? src.autoBackup : {};
+  out.autoBackup = {
+    enabled: ab.enabled === true,
+    intervalDays: Number.isFinite(ab.intervalDays)
+      ? Math.min(30, Math.max(1, Math.round(Number(ab.intervalDays))))
+      : 7,
+    dir: typeof ab.dir === 'string' ? ab.dir.slice(0, 512) : '',
+    lastAt: Number.isFinite(ab.lastAt) && ab.lastAt >= 0 ? Math.round(Number(ab.lastAt)) : 0,
+  };
   const cb = isObj(src.clipboard) ? src.clipboard : {};
   if (typeof cb.monitorEnabled === 'boolean') out.clipboard.monitorEnabled = cb.monitorEnabled;
   if (DUPLICATE_POLICIES.includes(cb.duplicatePolicy)) out.clipboard.duplicatePolicy = cb.duplicatePolicy;

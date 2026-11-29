@@ -326,3 +326,34 @@ kbd, .kbd {
 [dir="rtl"] .kbd, [dir="rtl"] .kbd-accent { direction: ltr; unicode-bidi: isolate; }
 [dir="rtl"] .dropdown { left: 0; right: auto; }
 [dir="rtl"] .quick-footer { direction: rtl; }
+
+/* First-run welcome overlay */
+.welcome-overlay {
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--bg, #0d0f14) 78%, transparent);
+  backdrop-filter: blur(6px);
+  z-index: 90;
+}
+.welcome-overlay.hidden { display: none; }
+.welcome-card {
+  width: min(420px, calc(100vw - 48px));
+  padding: 30px 30px 26px;
+  text-align: center;
+  background: var(--surface-1, #151823);
+  border: 1px solid var(--border-soft, #262b3b);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
+}
+.welcome-logo {
+  width: 72px; height: 72px;
+  margin: 0 auto 14px;
+  display: grid; place-items: center;
+  color: #fff;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent, #8b7cf8) 0%, color-mix(in srgb, var(--accent, #8b7cf8) 55%, #38bdf8) 100%);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent, #8b7cf8) 40%, transparent);
+}
+.welcome-card h2 { margin: 0 0 8px; font-size: 19px; }
+.welcome-sub { margin: 0 0 20px; font-size: 13px; color: var(--text-2, #a6aec2); line-height: 1.6; }
+.welcome-actions { display: flex; gap: 10px; justify-content: center; }

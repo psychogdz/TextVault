@@ -4,6 +4,36 @@ All notable changes to TextVault are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] — 2026-11-29
+
+### Added
+
+- **Image and file clipboard support** — screenshots and copied pictures are
+  captured as thumbnails (up to 5 MB per capture) and file copies keep their
+  path list; both render in the clipboard view and the Quick Clipboard
+  launcher, and copying them back restores the real image / file drop-list.
+- **Window size & position persistence** — the main window reopens exactly
+  where you left it (with display-fit checks and maximized-state restore).
+- **First-run welcome screen** — a one-time language pick (English / فارسی)
+  persisted with the rest of the settings.
+- **Advanced search** — quoted `"exact phrases"`, `-negation`, case-insensitive
+  `re:regex`, and date filters `after:` / `before:` / `days:N` alongside the
+  existing tag:/type:/collection:/is: operators (search never throws on an
+  invalid regex — it degrades to a literal term).
+- **Markdown preview in the editor** — an eye-toggle replaces the editing
+  surface with a sanitized live preview (headings, emphasis, lists, fenced
+  code, quotes, links). Every source character is HTML-escaped first and links
+  are restricted to http(s)/mailto, so the preview cannot inject markup.
+- **Scheduled auto backup** — Settings → Backup: daily/weekly full-library
+  JSON backups into a folder chosen via the native dialog (main-process
+  allowlist; keeps the newest 10 and prunes older ones).
+- **E2E suite in CI** — the 195-check real-app suite now runs on GitHub
+  Actions for every push/PR alongside lint + unit + IPC tests.
+- **Code signing support** — set `TEXTVAULT_SIGN_PFX` +
+  `TEXTVAULT_SIGN_PASSWORD` (optionally `TEXTVAULT_SIGNTOOL`,
+  `TEXTVAULT_SIGN_TS`) when packaging and both the portable exe and the
+  installer are Authenticode-signed; without them the build stays unsigned.
+
 ## [2.2.1] — 2026-11-29
 
 ### Added

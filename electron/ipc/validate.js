@@ -107,6 +107,39 @@ function validateClipboardWrite(text) {
   return { ok: true, value: text };
 }
 
+/**
+ * Validate tv:clipboard-write payloads of every content type:
+ *   string                     → text
+ *   { contentType:'image' }    → PNG data URL
+ *   { contentType:'files' }    → JSON array of file paths
+ * Returns { ok, value? } for text or { ok, contentType, content } for the rest.
+ */
+function validateClipboardWriteData(payload) {
+  if (payload === undefined || payload === null || typeof payload === 'string') {
+    return validateClipboardWrite(payload);
+  }
+  if (typeof payload !== 'object') return { ok: false, error: 'err.invalidClipboard' };
+  const { contentType, content } = payload;
+  if (contentType === 'image') {
+    if (typeof content !== 'string'
+        || !content.startsWith('data:image/png;base64,')
+        || content.length > 12 * 1024 * 1024) {
+      return { ok: false, error: 'err.invalidClipboard' };
+    }
+    return { ok: true, contentType, content };
+  }
+  if (contentType === 'files') {
+    let paths = null;
+    try { paths = JSON.parse(content); } catch { paths = null; }
+    if (!Array.isArray(paths) || paths.length === 0 || paths.length > 100
+        || paths.some((p) => typeof p !== 'string' || p.length === 0 || p.length > 1024)) {
+      return { ok: false, error: 'err.invalidClipboard' };
+    }
+    return { ok: true, contentType, content };
+  }
+  return { ok: false, error: 'err.invalidClipboard' };
+}
+
 /** Channels that carry no payload must receive none. */
 function validateNoPayload(payload) {
   return payload === undefined || payload === null;
@@ -149,6 +182,7 @@ module.exports = {
   validateBackupImportOpts,
   isPathAllowed,
   validateClipboardWrite,
+  validateClipboardWriteData,
   validateNoPayload,
   validateExternalUrl,
 };

@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('tv', {
   export: (payload) => ipcRenderer.invoke('tv:export', payload),
   backupExport: (payload) => ipcRenderer.invoke('tv:backup-export', payload),
   backupImport: (opts) => ipcRenderer.invoke('tv:backup-import', opts || {}),
+  backupAutoPick: () => ipcRenderer.invoke('tv:backup-auto-pick'),
+  backupAuto: (opts) => ipcRenderer.invoke('tv:backup-auto', opts || {}),
 
   // Clipboard
   clipboardRead: () => ipcRenderer.invoke('tv:clipboard-read'),

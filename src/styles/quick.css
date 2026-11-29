@@ -78,6 +78,15 @@
   text-align: start;
 }
 .quick-meta { display: inline-flex; gap: 6px; color: var(--text-3, #8a8f9e); }
+.quick-row.is-image .quick-preview { flex: 0 0 auto; }
+.quick-thumb {
+  max-height: 44px; max-width: 220px;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft, #262b3b);
+  display: block;
+}
+.quick-files { color: var(--text-2, #a6aec2); unicode-bidi: plaintext; }
 
 /* Sensitive rows: content stays hidden until hover, then materializes
    slowly over ~2s (blur + fade) — deliberate, never a flash. */

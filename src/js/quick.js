@@ -98,7 +98,11 @@ function move(delta) {
 }
 
 async function copyItem(it) {
-  await window.tv.clipboardWrite(it.content);
+  await window.tv.clipboardWrite(
+    it.contentType && it.contentType !== 'text'
+      ? { contentType: it.contentType, content: it.content }
+      : it.content,
+  );
   window.tv.quickHide();
 }
 
@@ -127,7 +131,12 @@ function render() {
         ${masked ? icon('alert', 12) : ''}
       </div>`;
     const p = row.querySelector('.quick-preview');
-    if (masked) {
+    if (it.contentType === 'image') {
+      row.classList.add('is-image');
+      p.innerHTML = `<img class="quick-thumb" alt="" src="${escapeHtml(it.content)}">`;
+    } else if (it.contentType === 'files') {
+      p.innerHTML = `<span class="quick-files">${escapeHtml(it.preview || '')}</span>`;
+    } else if (masked) {
       // Sensitive rows hide their content until the mouse rests on them:
       // the text materializes slowly (~2s) and a click copies it anyway.
       row.classList.add('masked');

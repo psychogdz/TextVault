@@ -14,16 +14,20 @@ import {
   reloadSnippetsCache, reloadCollectionsCache,
 } from './snippets.js';
 
-/** Gather the entire library and hand it to the main process for export.
+/** Gather the library into a backup payload (shared by manual + auto export).
  *  Clipboard history is opt-out (Settings → Backup → include-clipboard). */
-export async function exportLibrary({ includeClipboard = true } = {}) {
-  const payload = {
+export function gatherLibraryPayload({ includeClipboard = true } = {}) {
+  return {
     entries: [...App.entries.values()],
     ...(includeClipboard ? { clipboard: clipboardItems() } : {}),
     snippets: snippetList(),
     collections: collectionList().map((c) => ({ ...c })),
   };
-  return window.tv.backupExport(payload);
+}
+
+/** Gather the entire library and hand it to the main process for export. */
+export async function exportLibrary({ includeClipboard = true } = {}) {
+  return window.tv.backupExport(gatherLibraryPayload({ includeClipboard }));
 }
 
 /**
@@ -133,4 +137,31 @@ export async function importBackup(backup, { mode }) {
 
   App.emit('entries-changed');
   return { imported, version: backup.version };
+}
+
+/* ---------------- scheduled auto backup (Settings → Backup) ---------------- */
+
+/**
+ * Hourly gate that runs the scheduled auto backup when due. The schedule and
+ * the destination folder live in settings; main only writes into folders that
+ * were picked through the native dialog this session.
+ */
+export function startAutoBackupLoop() {
+  const tick = async () => {
+    try {
+      const ab = App.settings && App.settings.autoBackup;
+      if (!ab || !ab.enabled || !ab.dir) return;
+      const intervalMs = (Number(ab.intervalDays) || 7) * 86_400_000;
+      const last = Number(ab.lastAt) || 0;
+      if (Date.now() - last < intervalMs) return;
+      const res = await window.tv.backupAuto({ dir: ab.dir, payload: gatherLibraryPayload({ includeClipboard: true }) });
+      if (res && res.ok) {
+        App.settings.autoBackup.lastAt = Date.now();
+        App.persistSettings();
+        App.emit('auto-backup-done', res);
+      }
+    } catch { /* retried on the next tick — never crash the app over a backup */ }
+  };
+  setTimeout(tick, 8000); // shortly after boot (due backups run once per day)
+  setInterval(tick, 60 * 60 * 1000);
 }

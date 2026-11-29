@@ -8,6 +8,7 @@ import { applyEdits, createEntry, CARD_COLORS } from '../core/entry.js';
 import { applyTextTool, TEXT_TOOLS } from '../../../shared/text-tools.mjs';
 import { t } from '../../../shared/i18n.mjs';
 import { resolveDirection } from '../../../shared/bidi.mjs';
+import { renderMarkdown } from '../../../shared/markdown.mjs';
 import { escapeHtml } from '../../../shared/snippets.mjs';
 
 const els = {};
@@ -42,6 +43,8 @@ export function initEditor() {
   els.replaceAll = document.getElementById('replace-all');
   els.findbarClose = document.getElementById('findbar-close');
   els.btnFind = document.getElementById('btn-find-toggle');
+  els.btnMd = document.getElementById('btn-md-preview');
+  els.mdPreview = document.getElementById('editor-md-preview');
   els.btnCopy = document.getElementById('btn-copy-all');
   els.btnFav = document.getElementById('btn-fav');
   els.btnExport = document.getElementById('btn-export');
@@ -58,6 +61,7 @@ export function initEditor() {
   // icons
   els.back.innerHTML = icon('arrow-left', 18);
   els.btnFind.innerHTML = icon('find', 17);
+  els.btnMd.innerHTML = icon('eye', 17);
   els.btnCopy.innerHTML = icon('copy', 17);
   els.btnExport.innerHTML = icon('download', 17);
   els.btnMore.innerHTML = icon('more', 17);
@@ -182,6 +186,16 @@ export function initEditor() {
 
   /* ---- toolbar ---- */
   els.btnCopy.addEventListener('click', copyAll);
+
+  // Markdown preview: replaces the editing surface until toggled back off.
+  els.btnMd.addEventListener('click', () => {
+    mdPreviewOpen = !mdPreviewOpen;
+    els.mdPreview.classList.toggle('hidden', !mdPreviewOpen);
+    els.textarea.classList.toggle('hidden', mdPreviewOpen);
+    els.btnMd.classList.toggle('active', mdPreviewOpen);
+    paintMdPreview();
+  });
+  els.textarea.addEventListener('input', paintMdPreview);
   els.btnFav.addEventListener('click', async () => {
     if (!current) return;
     await App.toggleFavorite(current.entry.id);
@@ -348,6 +362,7 @@ export async function openEditor(entryId) {
   // fill UI
   els.title.value = entry.title || '';
   els.textarea.value = entry.content;
+  paintMdPreview(); // keep the preview in sync when it is already open
   // the value setter moves the caret to the END of the content — put it back
   // at the start so a document opens at its top, not scrolled to the bottom
   els.textarea.setSelectionRange(0, 0);
@@ -581,9 +596,16 @@ function syncFavButton() {
   els.btnFav.innerHTML = icon(fav ? 'star-filled' : 'star', 17);
 }
 
+/* ---- markdown preview (module-level: survives editor open/close) ---- */
+let mdPreviewOpen = false;
+function paintMdPreview() {
+  if (!mdPreviewOpen || !els.mdPreview) return;
+  els.mdPreview.innerHTML = renderMarkdown(els.textarea.value || '');
+  els.mdPreview.dir = els.textarea.dir || 'auto';
+}
+
 function applyDirection() {
-  if (!current) return;
-  // entry.dir is the user's choice: 'auto' | 'rtl' | 'ltr' (validated in entry.js).
+  if (!current) return;  // entry.dir is the user's choice: 'auto' | 'rtl' | 'ltr' (validated in entry.js).
   const mode = current.entry.dir === 'rtl' || current.entry.dir === 'ltr' ? current.entry.dir : 'auto';
   const effective = resolveDirection(mode, els.textarea.value || current.entry.content);
   els.textarea.dir = effective;

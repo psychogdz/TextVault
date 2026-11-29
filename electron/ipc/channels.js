@@ -30,6 +30,10 @@ const HANDLED = Object.freeze({
   QUICK_HIDE: 'tv:quick-hide',
   SET_SHORTCUT: 'tv:set-shortcut',
   SET_LANGUAGE: 'tv:set-language',
+  // Scheduled auto backup (main writes only into dirs picked via the native
+  // dialog this session — an in-memory allowlist, never renderer-supplied)
+  BACKUP_AUTO_PICK: 'tv:backup-auto-pick',
+  BACKUP_AUTO: 'tv:backup-auto',
 });
 
 const EMITTED = Object.freeze({

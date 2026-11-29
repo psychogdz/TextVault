@@ -20,7 +20,20 @@ following them is mostly about reading what already exists.
 | `npm run package` | portable build(s) into `dist/` |
 | `npm run release` | portable + installer artifacts with smoke tests |
 
-`npm test` must pass before any change is committed. CI runs it on Windows.
+`npm test` must pass before any change is committed. CI runs the test suite
+**and** the E2E suite on Windows for every push and pull request.
+
+## Release signing (optional)
+
+Without configuration the artifacts stay unsigned (SmartScreen warns on first
+run). To sign, set these when running `npm run release`:
+
+| Variable | Meaning |
+|---|---|
+| `TEXTVAULT_SIGN_PFX` | path to your code-signing `.pfx` certificate |
+| `TEXTVAULT_SIGN_PASSWORD` | the certificate password |
+| `TEXTVAULT_SIGNTOOL` | optional explicit `signtool.exe` path (otherwise resolved from PATH) |
+| `TEXTVAULT_SIGN_TS` | optional RFC3161 timestamp URL (default: digicert) |
 
 ## Architecture rules (enforced by tests)
 
