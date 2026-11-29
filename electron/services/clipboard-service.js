@@ -78,36 +78,49 @@ function setEnabled(enabled) {
   notifyState();
 }
 
-// One in-flight clipboard read at a time — Electron 44 made readText()
-// Promise-based, and overlapping interval ticks must not interleave.
+// One in-flight clipboard read at a time — Electron 44 moved the whole
+// clipboard module to the W3C async model (read() → ClipboardItem[] with
+// MIME payloads); overlapping interval ticks must not interleave.
 let readingClipboard = false;
 
 /* ---------- multi-format readers (files → image → text priority) ---------- */
 
-/** Windows file drop-list: 'FileNameW' is UTF-16LE, NUL-separated paths. */
-function readClipboardFiles() {
+function decodePathBuffer(buf) {
+  // Explorer writes ANSI or UTF-16LE NUL-separated path lists. UTF-8 decoding
+  // of UTF-16 data leaves a NUL between every char — detect and re-decode.
+  let s = buf.toString('utf8');
+  if (s.includes('\u0000') && buf.length % 2 === 0) s = buf.toString('utf16le');
+  // eslint-disable-next-line no-control-regex -- NUL is the drop-list separator
+  return s.replace(/\u0000+$/, '').split('\u0000').map((p) => p.trim()).filter(Boolean);
+}
+
+async function readPathsFromItem(item, formatType) {
   try {
-    const buf = clipboard.readBuffer('FileNameW');
-    if (!buf || buf.length < 2) return null;
-    const paths = buf.toString('utf16le')
-      // eslint-disable-next-line no-control-regex -- NUL is the drop-list separator
-      .replace(/\u0000+$/, '')
-      .split('\u0000')
-      .map((p) => p.trim())
-      .filter(Boolean);
+    const blob = await item.getType(formatType);
+    const buf = Buffer.from(await blob.arrayBuffer());
+    const paths = decodePathBuffer(buf);
     return paths.length ? paths : null;
   } catch {
-    return null; // format unavailable — normal for text/image copies
+    return null; // format vanished between read() and getType() — next tick
   }
 }
 
-function readClipboardImage() {
+function pngDimensions(buf) {
+  // PNG IHDR: width/height live at fixed offsets 16/20
   try {
-    const img = clipboard.readImage();
-    if (!img || img.isEmpty()) return null;
-    const png = img.toPNG();
-    const hash = crypto.createHash('sha256').update(png).digest('hex');
-    if (png.length > state.policy.CLIPBOARD_IMAGE_LIMIT) {
+    if (buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50) {
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+  } catch { /* fall through */ }
+  return null;
+}
+
+async function readImagePayload(item, imgType) {
+  try {
+    const blob = await item.getType(imgType);
+    const buf = Buffer.from(await blob.arrayBuffer());
+    const hash = crypto.createHash('sha256').update(buf).digest('hex');
+    if (buf.length > state.policy.CLIPBOARD_IMAGE_LIMIT) {
       // oversized: remember the hash so we skip it once, not every poll
       if (state.lastImageHash !== hash) {
         state.lastImageHash = hash;
@@ -116,11 +129,16 @@ function readClipboardImage() {
       }
       return null;
     }
-    const { width, height } = img.getSize();
+    const mime = imgType === 'image/png' ? 'image/png' : imgType;
+    let preview = '[image]';
+    if (mime === 'image/png') {
+      const dim = pngDimensions(buf);
+      if (dim) preview = `[image ${dim.width}×${dim.height}]`;
+    }
     return {
-      dataUrl: 'data:image/png;base64,' + png.toString('base64'),
+      dataUrl: `data:${mime};base64,${buf.toString('base64')}`,
       hash,
-      preview: `[image ${width}×${height}]`,
+      preview,
     };
   } catch {
     return null;
@@ -181,36 +199,54 @@ async function tick() {
   readingClipboard = true;
   try {
     const now = Date.now();
+    let items;
+    try {
+      items = await clipboard.read(); // Electron 44: W3C async clipboard
+    } catch {
+      return; // clipboard temporarily unavailable — try again next tick
+    }
+    const item = items && items[0];
+    if (!item || !Array.isArray(item.types) || item.types.length === 0) return;
+    const types = item.types;
 
-    // 1. files (richest: Explorer copies carry a drop-list alongside text)
-    const files = readClipboardFiles();
-    const fileSig = files ? files.join('\n') : null;
-    if (fileSig && fileSig !== state.lastFiles) {
-      state.lastFiles = fileSig;
+    // 1. files — raw OS drop-list formats (FileName = single, FileNameW = multi)
+    const fileFmt = types.find((t) => /osclipboard;format="FileNameW?"/.test(t));
+    if (fileFmt) {
+      const paths = await readPathsFromItem(item, fileFmt);
+      const sig = paths ? paths.join('\n') : null;
+      if (sig && sig === state.lastFiles) return; // unchanged — captured before
+      state.lastFiles = sig;
       state.lastText = null;
       state.lastImageHash = null;
-      if (state.private) { state.skipped += 1; notifyState(); return; }
-      captureFiles(files, now);
-      return;
+      if (sig) {
+        if (state.private) { state.skipped += 1; notifyState(); return; }
+        captureFiles(paths, now);
+      }
+      return; // a file copy also carries text/uri-list — never capture it as text
     }
 
-    // 2. image (screenshots, copied pictures)
-    const img = readClipboardImage();
-    if (img && img.hash !== state.lastImageHash) {
-      state.lastImageHash = img.hash;
+    // 2. image
+    const imgType = types.find((t) => t.startsWith('image/'));
+    if (imgType) {
+      const img = await readImagePayload(item, imgType);
       state.lastText = null;
       state.lastFiles = null;
-      if (state.private) { state.skipped += 1; notifyState(); return; }
-      captureImage(img, now);
+      if (img) {
+        state.lastImageHash = img.hash;
+        if (state.private) { state.skipped += 1; notifyState(); return; }
+        captureImage(img, now);
+      }
       return;
     }
 
     // 3. text
-    let text;
+    if (!types.includes('text/plain')) return;
+    let text = '';
     try {
-      text = await clipboard.readText(); // Electron 44+: Promise<string>
+      const blob = await item.getType('text/plain');
+      text = await blob.text();
     } catch {
-      return; // clipboard temporarily unavailable — try again next tick
+      return;
     }
     if (typeof text !== 'string' || text.length === 0) return;
     if (text === state.lastText) return;

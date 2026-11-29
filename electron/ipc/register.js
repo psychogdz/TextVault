@@ -244,17 +244,24 @@ function registerIpcHandlers(bridgeHooks = {}) {
       await clipboard.writeText(check.value); // Electron 44+: Promise<void>
       return true;
     }
+    const { ClipboardItem } = require('electron');
     if (check.contentType === 'image') {
-      const { nativeImage } = require('electron');
-      await clipboard.writeImage(nativeImage.createFromDataURL(check.content));
+      const mime = (check.content.match(/^data:([^;]+);base64,/) || [])[1] || 'image/png';
+      const bin = Buffer.from(check.content.slice(check.content.indexOf(',') + 1), 'base64');
+      await clipboard.write([new ClipboardItem({ [mime]: new Blob([bin], { type: mime }) })]);
       return true;
     }
-    // files: rebuild the Windows drop-list (UTF-16LE, NUL-separated paths)
+    // files: one atomic write carrying text/plain + uri-list + the raw
+    // drop-list format, so as many targets as possible can paste the files
     const paths = JSON.parse(check.content);
     const joined = paths.join('\0') + '\0';
     const buf = Buffer.alloc(joined.length * 2);
     buf.write(joined, 0, 'utf16le');
-    await clipboard.writeBuffer('FileNameW', buf);
+    await clipboard.write([new ClipboardItem({
+      'text/plain': paths.join('\n'),
+      'text/uri-list': paths.map((p) => 'file:///' + encodeURI(p.replace(/\\/g, '/'))).join('\r\n'),
+      'electron application/osclipboard;format="FileNameW"': new Blob([buf], { type: 'application/octet-stream' }),
+    })]);
     return true;
   });
 

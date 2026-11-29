@@ -119,9 +119,9 @@ export function validateClipboardRecord(record) {
   }
   if (typeof record.content !== 'string') return { ok: false, error: 'Record content must be a string.' };
   if (type === 'image') {
-    // content is a PNG data URL produced by the capture engine
-    if (!record.content.startsWith('data:image/png;base64,')) {
-      return { ok: false, error: 'Image content must be a PNG data URL.' };
+    // content is an image data URL produced by the capture engine
+    if (!/^data:image\/(png|jpeg|jpg|gif|webp|bmp);base64,/.test(record.content)) {
+      return { ok: false, error: 'Image content must be an image data URL.' };
     }
     if (record.content.length > LIMITS.CLIPBOARD_IMAGE) {
       return { ok: false, error: 'Image content exceeds the size limit.' };

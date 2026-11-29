@@ -632,14 +632,18 @@ export function openSettingsHelp(kind) {
   // was inserted and scrolled to the wrong cards)
   App.setView('settings');
   // The settings view re-renders on concurrent entries-changed events, and a
-  // re-render resets scrollTop — re-issue the scroll briefly so the target
-  // card always ends up in view even if a render lands mid-animation.
+  // re-render resets scrollTop. Re-issue the scroll ONLY while the target is
+  // still out of view — restarting a smooth animation that is mid-flight
+  // would keep it from ever arriving.
   let tries = 0;
   const tickScroll = () => {
     const target = document.getElementById(kind === 'shortcuts' ? 'set-card-shortcuts' : 'set-card-about');
     if (!target) return;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (++tries < 6) setTimeout(tickScroll, 130);
+    const top = target.getBoundingClientRect().top;
+    if (top < -5 || top >= 300) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (++tries < 12) setTimeout(tickScroll, 200);
   };
   setTimeout(tickScroll, 60);
 }

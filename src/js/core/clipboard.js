@@ -21,10 +21,20 @@ function emitChanged() { App.emit('clipboard-changed'); }
 function emitState() { App.emit('clipboard-state', monitorState); }
 
 export function clipboardItems() {
-  return [...items.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  // soft-deleted items stay in the store (clipboard trash) until purge
+  return [...items.values()]
+    .filter((it) => !it.deletedAt)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
-export function clipboardCount() { return items.size; }
+export function clipboardCount() { return clipboardItems().length; }
+
+/** Items in the clipboard trash (soft-deleted), newest deletion first. */
+export function deletedClipboardItems() {
+  return [...items.values()]
+    .filter((it) => it.deletedAt)
+    .sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+}
 
 export function getClipboardItem(id) { return items.get(id); }
 
@@ -87,10 +97,12 @@ export async function applyCapture(item) {
     ack(item.id);
 
     // Retention: newest maxItems win (0 = unlimited) and time-based sweep
-    // runs here; pinned/favorite are protected in both policies.
+    // runs here; pinned/favorite are protected in both policies. Trashed
+    // items don't consume the cap and are swept by the trash purge instead.
     const maxItems = cbSettings.maxItems ?? 0;
-    const remove = new Set(applyRetention([...items.values()], maxItems).remove);
-    for (const id of applyTimeRetention([...items.values()], cbSettings.retentionDays ?? 0, now)) {
+    const active = [...items.values()].filter((it) => !it.deletedAt);
+    const remove = new Set(applyRetention(active, maxItems).remove);
+    for (const id of applyTimeRetention(active, cbSettings.retentionDays ?? 0, now)) {
       remove.add(id);
     }
     if (remove.size) {
@@ -113,6 +125,9 @@ export async function initClipboard() {
     return [];
   });
   for (const it of stored) items.set(it.id, it);
+
+  // trashed items older than 30 days leave the store for good
+  await purgeExpiredDeletedClipboard();
 
   // Captures that arrived while the renderer was busy/reloading.
   try {
@@ -184,21 +199,54 @@ export async function toggleClipboardFavorite(id) {
 }
 
 export async function deleteClipboardItem(id) {
+  // soft delete: the row moves to the clipboard trash (purged after 30 days)
+  const it = items.get(id);
+  if (!it || it.deletedAt) return;
+  it.deletedAt = Date.now();
+  await db.putClipboardItem(it);
+  emitChanged();
+}
+
+/** Bring a soft-deleted item back (undo path + trash view). */
+export async function restoreClipboardItem(itemOrId) {
+  const it = typeof itemOrId === 'string'
+    ? items.get(itemOrId)
+    : (items.get(itemOrId && itemOrId.id) || itemOrId);
+  if (!it) return;
+  delete it.deletedAt;
+  it.updatedAt = Date.now();
+  await db.putClipboardItem(it);
+  items.set(it.id, it);
+  emitChanged();
+}
+
+/** Hard-delete a trashed item forever. */
+export async function purgeClipboardItemForever(id) {
   await db.deleteClipboardItem(id);
   items.delete(id);
   emitChanged();
 }
 
-/** Restore a previously deleted record exactly as it was (undo path). */
-export async function restoreClipboardItem(item) {
-  await db.putClipboardItem(item);
-  items.set(item.id, item);
-  emitChanged();
+const CLIPBOARD_TRASH_DAYS = 30;
+
+/** Drop trashed items older than 30 days (runs at boot). */
+export async function purgeExpiredDeletedClipboard() {
+  const cutoff = Date.now() - CLIPBOARD_TRASH_DAYS * 86_400_000;
+  const expired = [...items.values()].filter((it) => it.deletedAt && it.deletedAt < cutoff);
+  for (const it of expired) {
+    await db.deleteClipboardItem(it.id);
+    items.delete(it.id);
+  }
+  if (expired.length) emitChanged();
+  return expired.length;
 }
 
 export async function clearClipboardHistory() {
-  await db.clearClipboard();
-  items.clear();
+  // soft-delete everything active — recoverable from the clipboard trash
+  const now = Date.now();
+  const actives = clipboardItems();
+  for (const it of actives) it.deletedAt = now;
+  if (actives.length) await db.putClipboardItems(actives);
   emitChanged();
 }
 

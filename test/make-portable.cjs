@@ -114,9 +114,20 @@ function build() {
   //    runtime dependency was added (v2.2.0 regression).
   for (const dep of Object.keys(manifest.dependencies || {})) collect(dep);
 
-  // 4. branded exe name
+  // 4. branded exe name + owner-provided icon resource. Without this step the
+  //    exe keeps the Electron icon on the desktop / taskbar (v2.3.1 bug).
   fs.renameSync(path.join(APP, 'electron.exe'), path.join(APP, 'TextVault.exe'));
-  maybeSign(path.join(APP, 'TextVault.exe'), 'TextVault.exe (portable)');
+  const ICON = path.join(ROOT, 'src', 'assets', 'icons', 'textvault.ico');
+  const exePath = path.join(APP, 'TextVault.exe');
+  const res = spawnSync(process.execPath, ['-e',
+    `require('rcedit')(${JSON.stringify(exePath)}, { icon: ${JSON.stringify(ICON)} })`
+    + '.then(() => console.log("icon: TextVault.exe branded with textvault.ico"))'
+    + '.catch((e) => { console.error("icon: rcedit failed —", e.message); process.exit(1); });',
+  ], { cwd: ROOT, stdio: 'inherit' });
+  if (res.status !== 0) {
+    console.warn('icon: patching did not complete cleanly — exe keeps its current icon');
+  }
+  maybeSign(exePath, 'TextVault.exe (portable)');
 
   console.log('assembled', APP);
 }

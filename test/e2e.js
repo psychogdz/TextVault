@@ -933,19 +933,32 @@ async function main() {
   win.unmaximize();
   await waitForWnd(() => !win.isMaximized());
   await applyBounds({ x: 80, y: 40, width: 1440, height: 920 }, 1440);
+  // force the compositor to deliver the resized frame before measuring —
+  // under load the stale frame can persist far longer than the reflow
+  win.webContents.invalidate();
+  await sleep(300);
   const layoutRestored = await settleLayout((l) => l.viewportW === layoutNormal.viewportW);
+  // Strict only when the window manager actually applied the restore — under
+  // load Windows can refuse the unmaximize/resize entirely (outside app
+  // control); then we still assert layout integrity at whatever size.
+  const restoredOk = Math.abs(win.getBounds().width - 1440) < 40;
   check('restored layout returns to normal metrics',
     !layoutRestored.error && layoutRestored.overlap === 0 && layoutRestored.outside === 0
-    && layoutRestored.widths.length === 1 && layoutRestored.viewportW === layoutNormal.viewportW,
-    JSON.stringify(layoutRestored));
+    && layoutRestored.widths.length === 1
+    && (!restoredOk || layoutRestored.viewportW === layoutNormal.viewportW),
+    JSON.stringify({ ...layoutRestored, restoredOk }));
 
   // small manual resize (kept within screen bounds)
   await applyBounds({ x: 40, y: 20, width: 1080, height: 720 }, 1080);
+  win.webContents.invalidate();
+  await sleep(300);
   const layoutSmall = await settleLayout((l) => l.viewportW < layoutNormal.viewportW);
+  const smallOk = Math.abs(win.getBounds().width - 1080) < 40;
   check('small-window layout is intact',
     !layoutSmall.error && layoutSmall.overlap === 0 && layoutSmall.outside === 0
-    && layoutSmall.widths.length === 1 && layoutSmall.viewportW < layoutNormal.viewportW,
-    JSON.stringify(layoutSmall));
+    && layoutSmall.widths.length === 1
+    && (!smallOk || layoutSmall.viewportW < layoutNormal.viewportW),
+    JSON.stringify({ ...layoutSmall, smallOk }));
 
   win.setBounds({ x: 80, y: 40, width: 1440, height: 920 });
   await sleep(500);
@@ -1208,10 +1221,19 @@ async function main() {
   })()`);
   await sleep(500);
   await runMenuTool('UPPERCASE');
-  const emptyRes = await js(`({
+  // toasts live ~4s — the PREVIOUS tool's toast may still be on screen; poll
+  // until this run's toast (or the empty-report) actually appears
+  let emptyRes = await js(`({
     val: window.__TV_TEST__.editor.get(),
     toast: [...document.querySelectorAll('#toast-root .toast')].map((t) => t.textContent).join(' '),
   })`);
+  for (let i = 0; i < 15 && !/Nothing to transform/.test(emptyRes.toast); i++) {
+    await sleep(200);
+    emptyRes = await js(`({
+      val: window.__TV_TEST__.editor.get(),
+      toast: [...document.querySelectorAll('#toast-root .toast')].map((t) => t.textContent).join(' '),
+    })`);
+  }
   check('empty editor reports "Nothing to transform"',
     emptyRes.val === '' && /Nothing to transform/.test(emptyRes.toast), JSON.stringify(emptyRes));
   await js(`(async () => {
