@@ -12,6 +12,7 @@ const SRC_DIR = path.join(ROOT, 'src');
 
 let quickWindow = null;
 let registeredShortcut = null; // accelerator currently registered
+let lastShowAt = 0;            // blur within this grace period never hides
 
 function createQuickWindow() {
   if (quickWindow) return quickWindow;
@@ -46,15 +47,20 @@ function createQuickWindow() {
     }
   });
   // Launcher behavior: focus loss dismisses the surface (click elsewhere =
-  // done). Hide() already triggers blur; the guard prevents recursion.
+  // done). Hide() already triggers blur; the guard prevents recursion, and a
+  // short grace period after every show() keeps a delayed focus hand-off
+  // (window managers under load) from instantly dismissing the launcher.
   quickWindow.on('blur', () => {
-    if (quickWindow && quickWindow.isVisible()) quickWindow.hide();
+    if (quickWindow && quickWindow.isVisible() && Date.now() - lastShowAt > 400) {
+      quickWindow.hide();
+    }
   });
   return quickWindow;
 }
 
 function showQuickWindow() {
   const win = createQuickWindow();
+  lastShowAt = Date.now();
   if (!win.isVisible()) {
     win.center();
     win.show();

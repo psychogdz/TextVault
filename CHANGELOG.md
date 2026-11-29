@@ -4,6 +4,29 @@ All notable changes to TextVault are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] — 2026-11-29
+
+### Fixed
+
+- **Backup switches actually toggle** — the "Include clipboard history" and
+  "Automatic backup" switches now visibly flip (they previously only updated
+  an accessibility attribute, not the visual `.on` state).
+- **One clipboard-backup setting rules both paths** — the include-clipboard
+  toggle is persisted and gates the scheduled auto backup too: clipboard
+  history goes into automatic backups only when the toggle is on.
+- **Settings layout** — the column is centered (no longer glued to one edge),
+  cards are softer with shadows and roomier rows; switches animate correctly
+  in RTL.
+- **Search no longer looms over the editor** — while editing, the topbar
+  (search + view filters) hides; the editor has its own Find & Replace.
+
+### Changed
+
+- Quick Clipboard launcher: a short grace period after every show keeps a
+  delayed focus hand-off under load from instantly dismissing it.
+- E2E: window-restore transitions are retried (Windows can swallow the first
+  one under load).
+
 ## [2.3.0] — 2026-11-29
 
 ### Added

@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   closeBehavior: 'ask',     // 'quit' | 'tray' | 'ask' (ask once, then remember)
   language: 'en',           // 'en' | 'fa' — UI language and direction
   welcomeDone: false,       // first-run welcome screen (language pick) shown
+  backupClipboard: true,    // include clipboard history in manual + auto backups
   autoBackup: Object.freeze({ // scheduled full-library backup (see settings)
     enabled: false,
     intervalDays: 7,        // 1 = daily, 7 = weekly (clamped 1..30)
@@ -248,6 +249,7 @@ export function sanitizeSettings(raw) {
   if (CLOSE_BEHAVIORS.includes(src.closeBehavior)) out.closeBehavior = src.closeBehavior;
   if (LANGUAGES.includes(src.language)) out.language = src.language;
   if (typeof src.welcomeDone === 'boolean') out.welcomeDone = src.welcomeDone;
+  if (typeof src.backupClipboard === 'boolean') out.backupClipboard = src.backupClipboard;
   const ab = isObj(src.autoBackup) ? src.autoBackup : {};
   out.autoBackup = {
     enabled: ab.enabled === true,

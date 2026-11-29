@@ -154,7 +154,9 @@ export function startAutoBackupLoop() {
       const intervalMs = (Number(ab.intervalDays) || 7) * 86_400_000;
       const last = Number(ab.lastAt) || 0;
       if (Date.now() - last < intervalMs) return;
-      const res = await window.tv.backupAuto({ dir: ab.dir, payload: gatherLibraryPayload({ includeClipboard: true }) });
+      // the include-clipboard setting gates BOTH manual and auto backups
+      const includeClipboard = App.settings.backupClipboard !== false;
+      const res = await window.tv.backupAuto({ dir: ab.dir, payload: gatherLibraryPayload({ includeClipboard }) });
       if (res && res.ok) {
         App.settings.autoBackup.lastAt = Date.now();
         App.persistSettings();

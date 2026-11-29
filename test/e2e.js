@@ -920,11 +920,19 @@ async function main() {
 
   // restore — unmaximize, then enforce the exact restored size (some window
   // managers lose the pre-maximize bounds under load; the layout assertions
-  // care about the grid re-flowing on shrink, which setBounds exercises identically)
+  // care about the grid re-flowing on shrink, which setBounds exercises
+  // identically). setBounds is retried: under load Windows can swallow the
+  // first transition, and the assertions measure real pixels, not intent.
+  const applyBounds = async (bounds, targetW) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      win.setBounds(bounds);
+      if (await waitForWnd(() => Math.abs(win.getBounds().width - targetW) < 40, 3000)) return true;
+    }
+    return false;
+  };
   win.unmaximize();
   await waitForWnd(() => !win.isMaximized());
-  win.setBounds({ x: 80, y: 40, width: 1440, height: 920 });
-  await waitForWnd(() => Math.abs(win.getBounds().width - 1440) < 40);
+  await applyBounds({ x: 80, y: 40, width: 1440, height: 920 }, 1440);
   const layoutRestored = await settleLayout((l) => l.viewportW === layoutNormal.viewportW);
   check('restored layout returns to normal metrics',
     !layoutRestored.error && layoutRestored.overlap === 0 && layoutRestored.outside === 0
@@ -932,8 +940,7 @@ async function main() {
     JSON.stringify(layoutRestored));
 
   // small manual resize (kept within screen bounds)
-  win.setBounds({ x: 40, y: 20, width: 1080, height: 720 });
-  await waitForWnd(() => Math.abs(win.getBounds().width - 1080) < 40);
+  await applyBounds({ x: 40, y: 20, width: 1080, height: 720 }, 1080);
   const layoutSmall = await settleLayout((l) => l.viewportW < layoutNormal.viewportW);
   check('small-window layout is intact',
     !layoutSmall.error && layoutSmall.overlap === 0 && layoutSmall.outside === 0

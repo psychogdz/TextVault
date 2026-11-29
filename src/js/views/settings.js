@@ -410,16 +410,22 @@ export function initSettings() {
     if (App.appInfo?.userData) window.tv.openPath(App.appInfo.userData);
   });
 
-  // Backup clipboard inclusion (per-export choice, not persisted).
+  // Backup clipboard inclusion — a persisted setting that gates BOTH the
+  // manual export and the scheduled auto backup (single source of truth).
   const backupClipSwitch = document.getElementById('set-backup-clip');
-  const backupClipOn = () => backupClipSwitch.getAttribute('aria-checked') !== 'false';
+  const backupClipOn = () => App.settings.backupClipboard !== false;
   const toggleBackupClip = () => {
-    backupClipSwitch.setAttribute('aria-checked', backupClipOn() ? 'false' : 'true');
+    App.settings.backupClipboard = !backupClipOn();
+    App.persistSettings();
+    backupClipSwitch.classList.toggle('on', backupClipOn());
+    backupClipSwitch.setAttribute('aria-checked', backupClipOn() ? 'true' : 'false');
   };
   backupClipSwitch.addEventListener('click', toggleBackupClip);
   backupClipSwitch.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBackupClip(); }
   });
+  backupClipSwitch.classList.toggle('on', backupClipOn());
+  backupClipSwitch.setAttribute('aria-checked', backupClipOn() ? 'true' : 'false');
   document.getElementById('set-backup').addEventListener('click', () => {
     exportLibrary({ includeClipboard: backupClipOn() });
   });
@@ -432,6 +438,8 @@ export function initSettings() {
   });
 
   // Scheduled auto backup: switch, frequency, folder picker + status labels.
+  // The switch visual state is the `.on` class (CSS contract) — aria-checked
+  // is only the a11y mirror, so BOTH must be kept in sync on every change.
   const abSwitch = document.getElementById('set-autobackup');
   const abInterval = document.getElementById('set-autobackup-interval');
   const abDirLabel = document.getElementById('set-autobackup-dir-label');
@@ -439,6 +447,7 @@ export function initSettings() {
   const ab = () => App.settings.autoBackup || { enabled: false, intervalDays: 7, dir: '', lastAt: 0 };
   const paintAutoBackup = () => {
     const s = ab();
+    abSwitch.classList.toggle('on', !!s.enabled);
     abSwitch.setAttribute('aria-checked', s.enabled ? 'true' : 'false');
     abInterval.value = String(s.intervalDays === 1 ? 1 : 7);
     abDirLabel.textContent = s.dir || t('set.autobackup.none');
@@ -471,6 +480,13 @@ export function initSettings() {
     }
   });
   paintAutoBackup();
+  // re-render safety: entries-changed rebuilds values through render(), so
+  // expose a sync hook for the backup switches' visual state
+  els.syncBackupState = () => {
+    backupClipSwitch.classList.toggle('on', backupClipOn());
+    backupClipSwitch.setAttribute('aria-checked', backupClipOn() ? 'true' : 'false');
+    paintAutoBackup();
+  };
 
   App.on('entries-changed', () => { if (App.view === 'settings') render(); });
 }
@@ -606,6 +622,8 @@ export function render() {
     els.dataPath.textContent = App.appInfo.userData;
     els.version.textContent = 'v' + App.appInfo.version;
   }
+
+  if (els.syncBackupState) els.syncBackupState();
 }
 
 export function openSettingsHelp(kind) {

@@ -230,6 +230,11 @@ kbd, .kbd {
 }
 .topbar-nav { display: flex; gap: 2px; flex-shrink: 0; }
 
+/* The editor is a focused writing surface with its own Find & Replace — the
+   library search (and its palette of view filters) has nothing to act on
+   there, so the whole topbar gets out of the way while editing. */
+#app[data-view="editor"] .topbar { display: none; }
+
 .searchbox {
   flex: 1;
   max-width: 620px;
