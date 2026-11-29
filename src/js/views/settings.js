@@ -250,9 +250,9 @@ export function initSettings() {
         <div class="setting-row">
           <div class="sr-label" data-i18n="set.languages">Persian + English</div>
           <div class="sr-desc about-lines" dir="auto">
-            <span class="about-line" data-i18n="set.bidiSupport">Full bidirectional text support</span>
-            <span class="about-sep" aria-hidden="true">·</span>
-            <span class="about-line" data-i18n="set.madeWith">Made with Love</span>
+            <span>TextVault</span>
+            <span data-i18n="set.madeWith">Made with Love by</span>
+            <a href="https://github.com/psychogdz" class="about-link" data-ext-url>PsychoGDZ</a>
           </div>
         </div>
       </div>
@@ -435,6 +435,15 @@ export function initSettings() {
   // auto-update machinery by product decision.
   document.getElementById('set-open-releases').addEventListener('click', () => {
     window.tv.openExternal('https://github.com/psychogdz/TextVault/releases/latest');
+  });
+
+  // external links inside the settings UI (about card) — never navigate the
+  // sandboxed page itself; open through the validated external-URL channel
+  view.querySelectorAll('a[data-ext-url]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.tv.openExternal(a.href);
+    });
   });
 
   // Scheduled auto backup: switch, frequency, folder picker + status labels.

@@ -626,7 +626,13 @@
 
 /* About card tagline: one line, per-language auto direction. */
 .about-lines { text-align: end; }
-.about-sep { color: var(--text-3); margin: 0 5px; }
+.about-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.about-link:hover { text-decoration: underline; }
 
 /* Editor markdown preview (replaces the textarea while open) */
 .md-preview {

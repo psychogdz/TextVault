@@ -4,6 +4,15 @@ All notable changes to TextVault are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.3] — 2026-11-30
+
+### Changed
+
+- The About card tagline is now "**TextVault — Made with Love by
+  [PsychoGDZ](https://github.com/psychogdz)**", with the name linking to the
+  author's GitHub profile (links inside the sandboxed page open through the
+  validated external-URL channel).
+
 ## [2.3.2] — 2026-11-29
 
 ### Fixed
