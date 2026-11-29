@@ -120,7 +120,8 @@ function build() {
   const ICON = path.join(ROOT, 'src', 'assets', 'icons', 'textvault.ico');
   const exePath = path.join(APP, 'TextVault.exe');
   const res = spawnSync(process.execPath, ['-e',
-    `require('rcedit')(${JSON.stringify(exePath)}, { icon: ${JSON.stringify(ICON)} })`
+    `const { rcedit } = require('rcedit');`
+    + ` rcedit(${JSON.stringify(exePath)}, { icon: ${JSON.stringify(ICON)} })`
     + '.then(() => console.log("icon: TextVault.exe branded with textvault.ico"))'
     + '.catch((e) => { console.error("icon: rcedit failed —", e.message); process.exit(1); });',
   ], { cwd: ROOT, stdio: 'inherit' });
